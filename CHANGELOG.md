@@ -10,6 +10,36 @@ proyecto usa [versionado semántico](https://semver.org/lang/es/):
 
 Cada versión publicada sube `versionCode` en uno y lleva una etiqueta `vX.Y.Z` en git.
 
+## [2.0.0] - 2026-11-22
+
+### Rediseño Liquid Glass
+Nueva interfaz de vidrio líquido que conserva la identidad (azul marino
+`#0C3B5E`, celeste `#0EA5E9`, logotipo y tipografía):
+- **Barras de vidrio** que desenfocan lo que pasa por detrás (Android 12+, con
+  Haze); en Android 8–11, vidrio translúcido sin desenfoque.
+- **Fondo líquido** estático con manchas de luz de la marca (no se anima, para
+  que el desenfoque no se recalcule).
+- **Barra de pestañas flotante** con una gota que viaja con resorte entre
+  pestañas y se estira según su velocidad.
+- Tarjetas, campos, chips, pasos y paneles de acción con relleno translúcido,
+  brillo superior y borde especular; sombras azuladas que no ensucian el vidrio.
+- Campos de texto cuyo borde se ilumina al enfocarlos.
+- Se eliminó el neumorfismo (dibujaba ~28 rectángulos por tarjeta en cada fotograma).
+
+### Animaciones
+- Botones y tarjetas se hunden con rebote de resorte al tocarlos.
+- Entrada escalonada de las herramientas del inicio (solo la primera vez).
+- Transiciones "push" de 320 ms con curva suave.
+- Icono del resultado que "salta" al terminar una operación; pasos que se encienden.
+- Bienvenida con anillos que respiran alrededor del logo.
+
+### Cambiado
+- La **bienvenida solo se muestra la primera vez**; después la app abre en Inicio.
+- El inicio y el historial se desplazan por debajo de las barras de vidrio.
+- El inicio solo carga los 3 archivos recientes (antes cargaba todo el historial).
+- Los menús de tres puntos se cierran al elegir una opción.
+- Textos de marketing alineados con el modelo de pago único: "Sin anuncios", "Privado".
+
 ## [1.4.0] - 2026-11-22
 
 ### Plataforma

@@ -35,6 +35,9 @@ interface HistorialDao {
     @Query("SELECT * FROM historial ORDER BY creadoEn DESC")
     fun observarTodo(): Flow<List<HistorialEntity>>
 
+    @Query("SELECT * FROM historial ORDER BY creadoEn DESC LIMIT :cantidad")
+    fun observarRecientes(cantidad: Int): Flow<List<HistorialEntity>>
+
     @Query("SELECT * FROM historial")
     suspend fun todos(): List<HistorialEntity>
 

@@ -34,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.example.fileshifter.data.model.formatearTamano
 import com.example.fileshifter.navigation.Screen
+import com.example.fileshifter.presentation.common.BarraAccion
 import com.example.fileshifter.presentation.common.BotonPrincipal
 import com.example.fileshifter.presentation.common.ContenidoResponsive
 import com.example.fileshifter.presentation.common.FilaArchivo
@@ -202,7 +203,7 @@ fun ConvertScreen(navController: NavController) {
                 }
             }
 
-            Surface(color = Background) {
+            BarraAccion {
                 Column(Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
                     BotonPrincipal(
                         texto = if (estado.objetivo == null) "Selecciona un formato"

@@ -36,6 +36,9 @@ class FileShifterApp : Application() {
 }
 
 class AppContainer(context: Context) {
+    /** Trabajo breve que debe terminar aunque se cierre la pantalla que lo pidió. */
+    val alcance = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+
     private val baseDatos = AppDatabase.obtener(context)
 
     val carpetaSalida: File = Archivos.carpetaSalida(context)

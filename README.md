@@ -9,7 +9,7 @@ un catálogo abierto cuando hay conexión.
 - **Matrícula:** 253432 — Grupo 4C
 - **Materia:** Desarrollo de Aplicaciones Móviles
 - **Arquitectura:** MVVM (View → ViewModel → Repository → Datos)
-- **Versión:** 1.3.0
+- **Versión:** 2.0.0 (historial de cambios en [CHANGELOG.md](CHANGELOG.md))
 
 ---
 
@@ -19,8 +19,8 @@ un catálogo abierto cuando hay conexión.
 | --- | --- |
 | `./gradlew assembleDebug` | ✅ compila |
 | Instalación en dispositivo real (SM-A525M, Android 14) | ✅ |
-| Pruebas unitarias (`testDebugUnitTest`) | ✅ 16/16 (corrector, formatos y detector) |
-| Pruebas de extremo a extremo (`connectedDebugAndroidTest`) | ✅ 39/39 en el dispositivo |
+| Pruebas unitarias (`testDebugUnitTest`) | ✅ 29/29 (corrector, Office, formatos y detector) |
+| Pruebas de extremo a extremo (`connectedDebugAndroidTest`) | 39 casos (última corrida completa: 1.3.0) |
 | Conversión PDF → DOCX y DOCX → PDF verificada | ✅ contenido conservado |
 | Archivos guardados en `Documentos/FileShifter` | ✅ visibles en el explorador |
 | Consulta a Crossref con resultados en pantalla | ✅ verificado |
@@ -66,7 +66,7 @@ GET https://api.crossref.org/works
     ?query.bibliographic=jetpack+compose
     &rows=12
     &select=DOI,title,author,issued,container-title,publisher,type
-User-Agent: FileShifter/1.0 (mailto:charcraftycarlos@gmail.com)
+User-Agent: FileShifter/<versión> (Android)
 ```
 
 La respuesta se mapea a un modelo propio (`Referencia`) con título, autores, año,
@@ -136,7 +136,7 @@ com.example.fileshifter
 │   ├── delivery/ validator/ scanner/ qr/ history/ settings/ references/
 │   └── common/                # pantalla base, cámara, componentes
 ├── navigation/AppNav.kt
-└── ui/theme/                  # Material 3 celeste #0EA5E9 + neumorfismo
+└── ui/theme/                  # Material 3 celeste #0EA5E9 + Liquid Glass (Vidrio.kt)
 ```
 
 Reglas que se respetan en todo el código:
@@ -154,7 +154,17 @@ Documento completo: **[docs/ARQUITECTURA_MVVM.md](docs/ARQUITECTURA_MVVM.md)**.
 ## Interfaz
 
 La app reproduce el prototipo de Figma (`https://input-chop-13093493.figma.site`)
-con un acabado neumórfico:
+con un acabado **Liquid Glass** desde la versión 2.0.0:
+
+- Barras de vidrio que desenfocan el contenido que pasa por detrás (Android 12+;
+  en versiones anteriores, vidrio translúcido sin desenfoque).
+- Fondo líquido con la identidad de la marca (azul marino, celeste y turquesa).
+- Barra de pestañas flotante con una gota que se desliza y se estira como líquido.
+- Botones que se hunden con un rebote de resorte, entrada escalonada de las
+  herramientas y transiciones tipo "push".
+- La bienvenida solo aparece la primera vez.
+
+Elementos que se conservan del prototipo:
 
 - Barra superior azul marino con el logotipo y el botón de regreso cuadrado.
 - Franjas informativas celestes, tarjetas y chips con sombra suave.
@@ -187,6 +197,23 @@ Requisitos: Android Studio, Android SDK 35, **JDK 21 para Gradle**.
 
 APK resultante: `app/build/outputs/apk/debug/app-debug.apk`.
 
+### Versión de tienda (Google Play)
+
+1. Crea una clave de subida **una sola vez** y guárdala fuera del repositorio:
+   `keytool -genkeypair -v -keystore fileshifter-upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000`
+2. Crea `keystore.properties` en la raíz (está en `.gitignore`):
+   ```
+   storeFile=C:/ruta/fileshifter-upload.jks
+   storePassword=...
+   keyAlias=upload
+   keyPassword=...
+   ```
+3. `./gradlew bundleRelease` → `app/build/outputs/bundle/release/app-release.aab`
+   (con R8; Play lo divide por arquitectura).
+
+Cada versión publicada sube `versionCode` en uno, sigue semver en `versionName`
+y lleva su etiqueta `vX.Y.Z` y su entrada en `CHANGELOG.md`.
+
 ---
 
 ## Pruebas
@@ -194,7 +221,7 @@ APK resultante: `app/build/outputs/apk/debug/app-debug.apk`.
 Las pruebas instrumentadas corren en el teléfono y trabajan con archivos reales:
 escriben el origen, convierten con el repositorio y vuelven a abrir el resultado
 para comprobar su contenido (páginas del PDF, texto del DOCX, hash SHA-256,
-lectura del QR con ML Kit). En total son **16 pruebas unitarias y 39 instrumentadas**.
+lectura del QR con ML Kit). En total son **29 pruebas unitarias y 39 instrumentadas**.
 
 | Suite | Casos | Qué cubre |
 | --- | --- | --- |
@@ -211,7 +238,7 @@ lectura del QR con ML Kit). En total son **16 pruebas unitarias y 39 instrumenta
 | `FormatosTest` (JVM) | 4 | Matriz de conversiones que ofrece la pantalla |
 
 ```bash
-./gradlew testDebugUnitTest            # 16 pruebas de lógica
+./gradlew testDebugUnitTest            # 29 pruebas de lógica
 ./gradlew connectedDebugAndroidTest    # 39 pruebas en el dispositivo
 ```
 
@@ -260,8 +287,14 @@ miniatura del documento (primera página del PDF o la foto reducida). Esa caché
 - se recorta sola al abrir la app (más de 7 días o más de 40 MB).
 
 La ruta privada se usa solo para leer rápido y para procesar; la copia que
-sobrevive a una desinstalación es la de `Documentos/FileShifter`, y es la que
-guarda el historial para abrir el documento después.
+sobrevive a una desinstalación es la de `Documentos/FileShifter`. Ojo: después
+de reinstalar, Android ya no considera a la app dueña de esas copias, así que el
+historial (que se borra al desinstalar) no puede volver a abrirlas; siguen
+disponibles desde el explorador de archivos.
+
+Al eliminar un archivo del historial se borra su copia interna y, si se marca la
+casilla, también la de Documentos. "Limpiar" vacía el historial y la carpeta
+interna, pero conserva las copias de Documentos.
 
 ## Accesibilidad
 
@@ -303,6 +336,6 @@ guarda el historial para abrir el documento después.
 
 ## Entrega
 
-- **APK:** [FileShifter 1.3.0](https://github.com/Charcraft/FileShifter/releases/tag/v1.3.0)
+- **APK:** versiones etiquetadas en git (`v1.3.1`, `v1.4.0`, `v2.0.0`); ver [CHANGELOG.md](CHANGELOG.md).
 - **Informe técnico:** PDF de 23 páginas en la entrega de Classroom.
 - **Video de respaldo:** los flujos principales están en las capturas de `docs/evidencias`.

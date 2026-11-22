@@ -1,5 +1,10 @@
 package com.example.fileshifter
 
+import android.content.Intent
+import androidx.compose.ui.test.junit4.AndroidComposeTestRule
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.rules.ActivityScenarioRule
+
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -13,8 +18,19 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class NavegacionE2ETest {
+    // La bienvenida solo sale la primera vez; en las pruebas se fuerza con un extra.
     @get:Rule
-    val regla = createAndroidComposeRule<MainActivity>()
+    val regla = AndroidComposeTestRule(
+        activityRule = ActivityScenarioRule<MainActivity>(
+            Intent(ApplicationProvider.getApplicationContext(), MainActivity::class.java)
+                .putExtra(MainActivity.EXTRA_BIENVENIDA, true)
+        ),
+        activityProvider = { regla ->
+            var actividad: MainActivity? = null
+            regla.scenario.onActivity { actividad = it }
+            actividad!!
+        }
+    )
 
     private fun entrarAlInicio() {
         regla.onNodeWithText("Comenzar").performClick()

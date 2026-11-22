@@ -28,8 +28,8 @@ android {
         targetSdk = 36
         // Versionado: versionCode sube en 1 con cada versión publicada;
         // versionName sigue semver (ver CHANGELOG.md).
-        versionCode = 6
-        versionName = "1.4.0"
+        versionCode = 7
+        versionName = "2.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -114,6 +114,8 @@ dependencies {
     implementation(libs.androidx.exifinterface)
     // Instala los perfiles de arranque que traen Compose y AndroidX (arranque más rápido).
     implementation(libs.androidx.profileinstaller)
+    // Desenfoque de fondo para las superficies de vidrio (Android 12+; respaldo translúcido antes).
+    implementation(libs.haze)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

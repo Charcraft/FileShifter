@@ -61,6 +61,7 @@ import androidx.navigation.NavController
 import com.example.fileshifter.data.model.ArchivoSeleccionado
 import com.example.fileshifter.data.model.formatearTamano
 import com.example.fileshifter.navigation.Screen
+import com.example.fileshifter.presentation.common.BarraAccion
 import com.example.fileshifter.presentation.common.BotonPrincipal
 import com.example.fileshifter.presentation.common.ContenidoResponsive
 import com.example.fileshifter.presentation.common.PantallaBase
@@ -256,7 +257,7 @@ fun ImageToPdfScreen(navController: NavController) {
                 }
             }
 
-            Surface(color = Background) {
+            BarraAccion {
                 Column(Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
                     BotonPrincipal(
                         texto = if (estado.unir) "Convertir a PDF (unido)" else "Convertir a PDF (separado)",

@@ -40,6 +40,7 @@ import com.example.fileshifter.data.model.DatosEntrega
 import com.example.fileshifter.data.model.PlantillaEntrega
 import com.example.fileshifter.data.model.PosicionLogo
 import com.example.fileshifter.navigation.Screen
+import com.example.fileshifter.presentation.common.BarraAccion
 import com.example.fileshifter.presentation.common.BotonPrincipal
 import com.example.fileshifter.presentation.common.BotonSecundario
 import com.example.fileshifter.presentation.common.CampoTexto
@@ -113,7 +114,7 @@ fun DeliveryStep1Screen(navController: NavController) {
                 }
             }
 
-            Surface(color = Background) {
+            BarraAccion {
                 Column(Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
                     BotonPrincipal(texto = "Siguiente — Datos ›") {
                         navController.navigate(Screen.Delivery2.route)
@@ -135,7 +136,7 @@ private fun MiniPlantilla(
         onClick = onClick,
         modifier = modifier,
         shape = MaterialTheme.shapes.medium,
-        color = if (seleccionada) PrimaryLight else Surface,
+        color = if (seleccionada) PrimaryLight.copy(alpha = 0.92f) else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.62f),
         border = BorderStroke(if (seleccionada) 1.5.dp else 1.dp, if (seleccionada) Primary else Border)
     ) {
         Column(Modifier.padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -241,7 +242,7 @@ fun DeliveryStep2Screen(navController: NavController) {
                 }
             }
 
-            Surface(color = Background) {
+            BarraAccion {
                 Column(
                     Modifier
                         .navigationBarsPadding()
@@ -387,7 +388,7 @@ fun DeliveryStep3Screen(navController: NavController) {
                 }
             }
 
-            Surface(color = Background) {
+            BarraAccion {
                 Column(Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
                     BotonPrincipal(
                         texto = if (estado.cargando) "Generando…" else "Generar PDF",

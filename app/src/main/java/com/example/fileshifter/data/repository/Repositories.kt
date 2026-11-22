@@ -72,6 +72,8 @@ class HistorialRepository(private val dao: HistorialDao) {
         )
     }
 
+    fun recientes(cantidad: Int): Flow<List<HistorialEntity>> = dao.observarRecientes(cantidad)
+
     suspend fun todos(): List<HistorialEntity> = withContext(Dispatchers.IO) { dao.todos() }
 
     suspend fun eliminar(id: Long) = withContext(Dispatchers.IO) { dao.eliminar(id) }

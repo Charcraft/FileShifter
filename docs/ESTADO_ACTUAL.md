@@ -121,8 +121,8 @@ sin tocar la UI.
   tarjeta de resultado o tocando su fila en el historial.
 - PDF con `PdfRenderer` página por página, imágenes, texto y vista previa del
   contenido de DOCX/XLSX/PPTX; además se puede compartir o abrir con otra app.
-- El historial guarda la **copia pública** (`content://` de MediaStore) para que el
-  documento siga abriéndose aunque la app se reinstale.
+- El historial guarda la **copia pública** (`content://` de MediaStore). Tras
+  reinstalar, la app ya no es dueña de esa copia: se abre desde el explorador.
 - El historial muestra una miniatura generada con `CacheVisor`; ese caché vive en
   `cacheDir/visor`, se recorta al abrir la app y nunca se mezcla con los documentos.
 

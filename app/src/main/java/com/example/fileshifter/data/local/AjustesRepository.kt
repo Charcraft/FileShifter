@@ -18,6 +18,7 @@ class AjustesRepository(private val context: Context) {
         val ENTREGA = booleanPreferencesKey("sugerir_entrega")
         val VALIDADOR = booleanPreferencesKey("sugerir_validador")
         val NO_PREGUNTAR = booleanPreferencesKey("no_preguntar_mas")
+        val BIENVENIDA = booleanPreferencesKey("bienvenida_vista")
     }
 
     val ajustes: Flow<AjustesFlujo> = context.dataStore.data.map { prefs ->
@@ -33,6 +34,11 @@ class AjustesRepository(private val context: Context) {
     suspend fun setSugerirEntrega(valor: Boolean) = guardar(Claves.ENTREGA, valor)
     suspend fun setSugerirValidador(valor: Boolean) = guardar(Claves.VALIDADOR, valor)
     suspend fun setNoPreguntarMas(valor: Boolean) = guardar(Claves.NO_PREGUNTAR, valor)
+
+    /** La bienvenida se muestra solo la primera vez. */
+    val bienvenidaVista: Flow<Boolean> = context.dataStore.data.map { it[Claves.BIENVENIDA] ?: false }
+
+    suspend fun marcarBienvenidaVista() = guardar(Claves.BIENVENIDA, true)
 
     private suspend fun guardar(clave: Preferences.Key<Boolean>, valor: Boolean) {
         context.dataStore.edit { prefs -> prefs[clave] = valor }

@@ -19,6 +19,8 @@ import androidx.core.content.ContextCompat
 import androidx.navigation.compose.rememberNavController
 import com.example.fileshifter.navigation.AppNav
 import com.example.fileshifter.ui.theme.FileShifterTheme
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 
 class MainActivity : ComponentActivity() {
     private val permisoAlmacenamiento = registerForActivityResult(
@@ -38,6 +40,13 @@ class MainActivity : ComponentActivity() {
 
         pedirAlmacenamientoSiHaceFalta()
 
+        // Lectura breve (un archivo pequeño) para no mostrar la bienvenida cada vez.
+        val forzarBienvenida = intent?.getBooleanExtra(EXTRA_BIENVENIDA, false) == true
+        val yaVista = runCatching {
+            runBlocking { (application as FileShifterApp).container.ajustesRepository.bienvenidaVista.first() }
+        }.getOrDefault(false)
+        val mostrarBienvenida = forzarBienvenida || !yaVista
+
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
@@ -49,10 +58,15 @@ class MainActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.background
                 ) {
                     val navController = rememberNavController()
-                    AppNav(navController = navController)
+                    AppNav(navController = navController, mostrarBienvenida = mostrarBienvenida)
                 }
             }
         }
+    }
+
+    companion object {
+        /** Solo para pruebas: abre la app en la bienvenida aunque ya se haya visto. */
+        const val EXTRA_BIENVENIDA = "mostrar_bienvenida"
     }
 
     private fun pedirAlmacenamientoSiHaceFalta() {

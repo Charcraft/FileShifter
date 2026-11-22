@@ -115,7 +115,8 @@ fun HistoryScreen(navController: NavController) {
         },
         barraInferior = { BarraInferior(navController, Screen.History.route) }
     ) { padding ->
-        Column(Modifier.padding(padding).fillMaxSize()) {
+        // Solo el relleno superior va afuera: la lista pasa por debajo de la barra de pestañas.
+        Column(Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize()) {
             aviso?.let { mensaje ->
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -180,7 +181,10 @@ fun HistoryScreen(navController: NavController) {
                 }
             } else {
                 // Lista realmente perezosa: solo se dibujan (y cargan miniaturas de) las filas visibles.
-                LazyColumn(Modifier.fillMaxSize()) {
+                LazyColumn(
+                    Modifier.fillMaxSize(),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = padding.calculateBottomPadding())
+                ) {
                     itemsIndexed(filtrados, key = { _, item -> item.id }) { indice, item ->
                         ContenidoResponsive {
                             Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {

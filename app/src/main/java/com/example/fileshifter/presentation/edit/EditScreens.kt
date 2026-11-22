@@ -53,6 +53,7 @@ import androidx.navigation.NavController
 import com.example.fileshifter.data.model.TipoEdicion
 import com.example.fileshifter.data.model.formatearTamano
 import com.example.fileshifter.navigation.Screen
+import com.example.fileshifter.presentation.common.BarraAccion
 import com.example.fileshifter.presentation.common.BotonPrincipal
 import com.example.fileshifter.presentation.common.CampoTexto
 import com.example.fileshifter.presentation.common.ChipIcono
@@ -188,7 +189,7 @@ fun EditPickerScreen(navController: NavController) {
                 }
             }
 
-            Surface(color = Background) {
+            BarraAccion {
                 Column(Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
                     BotonPrincipal(
                         texto = if (estado.archivos.isEmpty()) "Siguiente"
@@ -255,7 +256,7 @@ private fun TarjetaTipo(
         onClick = onClick,
         modifier = modifier,
         shape = MaterialTheme.shapes.medium,
-        color = if (seleccionado) PrimaryLight else MaterialTheme.colorScheme.surface,
+        color = if (seleccionado) PrimaryLight.copy(alpha = 0.92f) else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.62f),
         border = BorderStroke(1.dp, if (seleccionado) Primary else Border)
     ) {
         Column(Modifier.padding(14.dp)) {
@@ -406,7 +407,7 @@ fun EditModeScreen(navController: NavController) {
                 }
             }
 
-            Surface(color = Background) {
+            BarraAccion {
                 Column(
                     Modifier
                         .navigationBarsPadding()

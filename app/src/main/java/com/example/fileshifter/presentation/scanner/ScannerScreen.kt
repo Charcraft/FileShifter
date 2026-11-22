@@ -82,6 +82,8 @@ import com.example.fileshifter.data.source.Cuadrilatero
 import com.example.fileshifter.data.source.FiltroEscaneo
 import com.example.fileshifter.data.source.Punto
 import com.example.fileshifter.navigation.Screen
+import com.example.fileshifter.presentation.common.BarraAccion
+import com.example.fileshifter.ui.theme.fondoLiquido
 import com.example.fileshifter.presentation.common.BarraSuperior
 import com.example.fileshifter.presentation.common.BorradorTexto
 import com.example.fileshifter.presentation.common.BotonPrincipal
@@ -911,7 +913,7 @@ private fun RevisarEscaneo(
     onLimpiar: () -> Unit
 ) {
     var confirmarVaciar by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().background(Background)) {
+    Column(Modifier.fillMaxSize().fondoLiquido()) {
         BarraSuperior(titulo = "Escaneo", onVolver = onVolver)
 
         LazyColumn(
@@ -1052,7 +1054,7 @@ private fun RevisarEscaneo(
             }
         }
 
-        Surface(color = Background, shadowElevation = 8.dp) {
+        BarraAccion {
             Column(
                 Modifier
                     .fillMaxWidth()
