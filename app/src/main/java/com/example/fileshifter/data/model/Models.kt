@@ -97,8 +97,8 @@ data class AjustesFlujo(
 data class InfoPdf(val paginas: Int, val ancho: Float, val alto: Float)
 
 fun formatearTamano(bytes: Long): String = when {
-    bytes >= 1024L * 1024L -> String.format("%.1f MB", bytes / (1024.0 * 1024.0))
-    bytes >= 1024L -> String.format("%.0f KB", bytes / 1024.0)
+    bytes >= 1024L * 1024L -> String.format(java.util.Locale.getDefault(), "%.1f MB", bytes / (1024.0 * 1024.0))
+    bytes >= 1024L -> String.format(java.util.Locale.getDefault(), "%.0f KB", bytes / 1024.0)
     else -> "$bytes B"
 }
 

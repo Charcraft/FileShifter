@@ -315,7 +315,7 @@ object OfficeTextExtractor {
         val fraccion = serie - Math.floor(serie)
         if (fraccion < 1e-9) return fecha.toString()
         val segundos = Math.round(fraccion * 86400).toInt()
-        return "%s %02d:%02d".format(fecha, segundos / 3600, (segundos % 3600) / 60)
+        return "%s %02d:%02d".format(java.util.Locale.ROOT, fecha, segundos / 3600, (segundos % 3600) / 60)
     }
 
     // ------------------------------------------------------------------ PPTX

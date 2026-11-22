@@ -15,3 +15,8 @@
 local.properties
 
 .kotlin/
+
+# Firma de la tienda: nunca a git
+keystore.properties
+*.jks
+*.keystore

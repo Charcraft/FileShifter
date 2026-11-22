@@ -10,6 +10,31 @@ proyecto usa [versionado semántico](https://semver.org/lang/es/):
 
 Cada versión publicada sube `versionCode` en uno y lleva una etiqueta `vX.Y.Z` en git.
 
+## [1.4.0] - 2026-11-22
+
+### Plataforma
+- `targetSdk` 36 (requisito actual de Google Play) y `compileSdk` 37.1.
+- Dependencias al día: Compose BOM 2026.11.01, Lifecycle 2.11, Navigation 2.10,
+  Activity 1.13, CameraX 1.7, DataStore 1.3, Core 1.19, ExifInterface 1.4.
+- **ML Kit OCR 16.0.1**: bibliotecas nativas alineadas a 16 KB (Play lo exige).
+- **R8 activado** en la versión de tienda (código y recursos sin usar fuera).
+  APK universal: 73 MB → 69 MB; el AAB para Play (38 MB) se divide por
+  arquitectura, así que cada usuario descarga mucho menos.
+- Se quitaron 8 MB de datos de criptografía post-cuántica de BouncyCastle que
+  PDFBox no usa, y la dependencia Apache POI, que no se usaba.
+- `profileinstaller`: instala los perfiles de arranque de Compose/AndroidX.
+- Firma de tienda configurable con `keystore.properties` (fuera de git).
+- Atrás predictivo (Android 13+).
+
+### Seguridad y privacidad
+- Sin copia de seguridad en la nube ni traspaso de datos: el historial, los
+  ajustes y las referencias no salen del teléfono.
+- Configuración de red: solo HTTPS y solo certificados del sistema.
+- La consulta a Crossref ya no envía un correo personal en el User-Agent.
+
+### Corregido
+- Tamaños y hashes con formato independiente del idioma del sistema.
+
 ## [1.3.1] - 2026-11-22
 
 ### Corregido

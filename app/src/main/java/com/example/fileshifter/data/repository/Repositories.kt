@@ -520,7 +520,7 @@ class DocumentoRepositoryImpl(
                 digest.update(buffer, 0, leidos)
             }
         }
-        return digest.digest().joinToString("") { "%02x".format(it) }
+        return digest.digest().joinToString("") { "%02x".format(java.util.Locale.ROOT, it) }
     }
 
     private fun marcaTiempo(): String =
