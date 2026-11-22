@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.Checkbox
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -87,6 +89,7 @@ fun HistoryScreen(navController: NavController) {
     var filtro by remember { mutableStateOf("Todos") }
     var editando by remember { mutableStateOf<HistorialEntity?>(null) }
     var nombreNuevo by remember { mutableStateOf("") }
+    var borrando by remember { mutableStateOf<HistorialEntity?>(null) }
 
     val filtrados = historial.filter { item ->
         when (filtro) {
@@ -176,12 +179,12 @@ fun HistoryScreen(navController: NavController) {
                     }
                 }
             } else {
+                // Lista realmente perezosa: solo se dibujan (y cargan miniaturas de) las filas visibles.
                 LazyColumn(Modifier.fillMaxSize()) {
-                    item {
+                    itemsIndexed(filtrados, key = { _, item -> item.id }) { indice, item ->
                         ContenidoResponsive {
-                            Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                            Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
                                 Tarjeta(padding = 0.dp) {
-                                    filtrados.forEachIndexed { indice, item ->
                                         FilaHistorial(
                                             item = item,
                                             onVer = { VisorActivity.abrir(contexto, item.publica ?: item.ruta, item.nombre) },
@@ -192,12 +195,10 @@ fun HistoryScreen(navController: NavController) {
                                             onCompartir = {
                                                 if (File(item.ruta).exists()) compartirArchivo(contexto, item.ruta)
                                             },
-                                            onEliminar = { vm.eliminar(item.id) }
+                                            onEliminar = { borrando = item }
                                         )
-                                        if (indice < filtrados.lastIndex) HorizontalDivider(color = Border)
-                                    }
                                 }
-                                Spacer(Modifier.height(16.dp))
+                                if (indice == filtrados.lastIndex) Spacer(Modifier.height(16.dp))
                             }
                         }
                     }
@@ -242,10 +243,56 @@ fun HistoryScreen(navController: NavController) {
         )
     }
 
-    if (confirmarLimpiar) {        AlertDialog(
+    borrando?.let { item ->
+        var tambienPublica by remember(item.id) { mutableStateOf(false) }
+        AlertDialog(
+            onDismissRequest = { borrando = null },
+            title = { Text("Eliminar archivo") },
+            text = {
+                Column {
+                    Text(
+                        "Se quitará «${item.nombre}» del historial y de la carpeta interna de la app.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    if (item.publica != null) {
+                        Spacer(Modifier.height(8.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { tambienPublica = !tambienPublica }
+                        ) {
+                            Checkbox(checked = tambienPublica, onCheckedChange = { tambienPublica = it })
+                            Text(
+                                "Borrar también la copia de Documentos/FileShifter",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.eliminar(item, tambienPublica)
+                    borrando = null
+                }) { Text("Eliminar", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { borrando = null }) { Text("Cancelar") }
+            }
+        )
+    }
+
+    if (confirmarLimpiar) {
+        AlertDialog(
             onDismissRequest = { confirmarLimpiar = false },
             title = { Text("Limpiar historial") },
-            text = { Text("Se quitarán los registros. Los archivos de la carpeta FileShifter/ no se borran.") },
+            text = {
+                Text(
+                    "Se quitarán todos los registros y la copia interna de cada archivo. " +
+                        "Las copias de Documentos/FileShifter se conservan."
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
                     vm.limpiar()
@@ -311,7 +358,7 @@ private fun FilaHistorial(
             OpcionMenu("Ver documento") { onVer() }
             OpcionMenu("Cambiar nombre") { onRenombrar() }
             OpcionMenu("Compartir") { onCompartir() }
-            OpcionMenu("Quitar del historial") { onEliminar() }
+            OpcionMenu("Eliminar…") { onEliminar() }
         }
     }
 }
@@ -323,7 +370,7 @@ private fun FilaHistorial(
 @Composable
 private fun MiniaturaHistorial(item: HistorialEntity) {
     val contexto = LocalContext.current
-    val mapa by produceState<Bitmap?>(initialValue = null, item.id, item.creadoEn) {
+    val mapa by produceState<Bitmap?>(initialValue = null, item.id, item.ruta) {
         value = withContext(Dispatchers.IO) {
             val archivo = File(item.ruta)
             if (!archivo.exists()) return@withContext null

@@ -52,6 +52,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
+import com.example.fileshifter.data.source.ImagenSegura
 import com.example.fileshifter.data.source.Archivos
 import com.example.fileshifter.data.source.OfficeTextExtractor
 import com.example.fileshifter.presentation.common.BotonSecundario
@@ -241,14 +242,8 @@ private fun abrirPdf(contexto: Context, direccion: Uri): PdfRenderer? = runCatch
 private fun VisorImagen(contexto: Context, direccion: Uri) {
     val mapa by produceState<Bitmap?>(initialValue = null, direccion) {
         value = withContext(Dispatchers.IO) {
-            runCatching {
-                val entrada = if (direccion.scheme == "content") {
-                    contexto.contentResolver.openInputStream(direccion)
-                } else {
-                    File(direccion.path!!).inputStream()
-                }
-                entrada?.use { BitmapFactory.decodeStream(it) }
-            }.getOrNull()
+            // Se reduce al decodificar: una foto de 48 MP ocuparía ~190 MB en memoria.
+            runCatching { ImagenSegura.cargar(contexto, direccion, ladoMaximo = 2048) }.getOrNull()
         }
     }
 

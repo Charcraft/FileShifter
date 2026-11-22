@@ -25,22 +25,24 @@ object OfficeWriter {
         zip.closeEntry()
     }
 
-    private fun construirParrafos(titulo: String, texto: String): List<Pair<String, Boolean>> {
+    internal fun construirParrafos(titulo: String, texto: String): List<Pair<String, Boolean>> {
         val lista = mutableListOf<Pair<String, Boolean>>()
         val nombre = titulo.substringBeforeLast('.').trim()
         if (nombre.isNotEmpty()) lista += nombre to true
-        texto.split("\n").forEach { linea ->
-            val limpia = linea.replace("\r", "").trimEnd()
-            lista += limpia to false
+        texto.replace("\r\n", "\n").replace('\r', '\n').split("\n").forEach { linea ->
+            lista += linea.replace("\u000C", "").trimEnd() to false
         }
         return lista
     }
 
-    private fun documento(parrafos: List<Pair<String, Boolean>>): String {
+    internal fun documento(parrafos: List<Pair<String, Boolean>>): String {
         val cuerpo = parrafos.joinToString("") { (texto, esTitulo) ->
             val estilo = if (esTitulo) "Titulo" else "Normal"
-            """<w:p><w:pPr><w:pStyle w:val="$estilo"/></w:pPr>""" +
-                """<w:r><w:t xml:space="preserve">${escapar(texto)}</w:t></w:r></w:p>"""
+            // Los tabuladores van como <w:tab/>: dentro de <w:t> Word los ignora.
+            val corridas = texto.split('\t').joinToString("<w:tab/>") { pieza ->
+                if (pieza.isEmpty()) "" else """<w:t xml:space="preserve">${escapar(pieza)}</w:t>"""
+            }
+            """<w:p><w:pPr><w:pStyle w:val="$estilo"/></w:pPr><w:r>$corridas</w:r></w:p>"""
         }
         return """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
@@ -48,11 +50,29 @@ object OfficeWriter {
 </w:document>"""
     }
 
-    private fun escapar(texto: String): String = texto
+    /**
+     * Escapa el texto para XML y quita los caracteres que XML 1.0 no permite
+     * (el carácter nulo, el salto de página que deja PDFTextStripper, etc.).
+     * Con uno solo de ellos Word dice que el archivo está dañado.
+     */
+    internal fun escapar(texto: String): String = soloXmlValido(texto)
         .replace("&", "&amp;")
         .replace("<", "&lt;")
         .replace(">", "&gt;")
         .replace("\"", "&quot;")
+
+    internal fun soloXmlValido(texto: String): String {
+        val salida = StringBuilder(texto.length)
+        var i = 0
+        while (i < texto.length) {
+            val punto = texto.codePointAt(i)
+            val valido = punto == 0x9 || punto == 0xA || punto == 0xD ||
+                punto in 0x20..0xD7FF || punto in 0xE000..0xFFFD || punto in 0x10000..0x10FFFF
+            if (valido) salida.appendCodePoint(punto)
+            i += Character.charCount(punto)
+        }
+        return salida.toString()
+    }
 
     private const val CONTENT_TYPES = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">

@@ -49,6 +49,7 @@ import com.example.fileshifter.presentation.common.Pasos
 import com.example.fileshifter.presentation.common.Tarjeta
 import com.example.fileshifter.presentation.common.TarjetaResultado
 import com.example.fileshifter.presentation.common.appViewModel
+import com.example.fileshifter.presentation.common.rememberEntradaPadre
 import com.example.fileshifter.ui.theme.Background
 import com.example.fileshifter.ui.theme.Border
 import com.example.fileshifter.ui.theme.Primary
@@ -72,7 +73,7 @@ private val DATOS_EJEMPLO = DatosEntrega(
 
 @Composable
 private fun deliveryViewModel(navController: NavController): DeliveryViewModel {
-    val padre = remember(navController) { navController.getBackStackEntry(Screen.DeliveryGraph.route) }
+    val padre = rememberEntradaPadre(navController, Screen.DeliveryGraph.route)
     return appViewModel(padre) { DeliveryViewModel(it.documentoRepository) }
 }
 

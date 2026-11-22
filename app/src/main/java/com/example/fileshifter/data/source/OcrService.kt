@@ -1,8 +1,8 @@
 package com.example.fileshifter.data.source
 
 import android.content.Context
-import android.graphics.BitmapFactory
 import com.google.android.gms.tasks.Task
+import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
@@ -11,25 +11,28 @@ import java.io.File
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-class OcrService(private val context: Context) {
-    private val cliente = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-    private val lector = com.google.mlkit.vision.barcode.BarcodeScanning.getClient()
+/**
+ * OCR y lectura de códigos 100 % en el teléfono (modelos de ML Kit incluidos en
+ * la app, sin descargar nada ni enviar imágenes a ningún servidor).
+ */
+class OcrService(@Suppress("unused") private val context: Context) {
+    private val cliente by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
+    private val lector by lazy { BarcodeScanning.getClient() }
 
     suspend fun reconocer(archivo: File): String {
-        val bitmap = BitmapFactory.decodeFile(archivo.absolutePath) ?: return ""
+        // 2560 px por lado es de sobra para el OCR y evita imágenes de 100+ MB en memoria.
+        val bitmap = ImagenSegura.cargar(archivo, ladoMaximo = 2560) ?: return ""
         return try {
-            val imagen = InputImage.fromBitmap(bitmap, 0)
-            cliente.process(imagen).esperar().text
+            cliente.process(InputImage.fromBitmap(bitmap, 0)).esperar().text
         } finally {
             bitmap.recycle()
         }
     }
 
     suspend fun leerCodigo(archivo: File): String? {
-        val bitmap = BitmapFactory.decodeFile(archivo.absolutePath) ?: return null
+        val bitmap = ImagenSegura.cargar(archivo, ladoMaximo = 2048) ?: return null
         return try {
-            lector.process(InputImage.fromBitmap(bitmap, 0)).esperar()
-                .firstOrNull()?.rawValue
+            lector.process(InputImage.fromBitmap(bitmap, 0)).esperar().firstOrNull()?.rawValue
         } finally {
             bitmap.recycle()
         }

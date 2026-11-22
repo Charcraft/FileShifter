@@ -1,0 +1,60 @@
+# Changelog
+
+Todos los cambios importantes de FileShifter se anotan aquí.
+El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el
+proyecto usa [versionado semántico](https://semver.org/lang/es/):
+
+- **MAYOR** (2.0.0): cambios grandes de experiencia o que rompen compatibilidad.
+- **MENOR** (1.4.0): funciones nuevas o mejoras de plataforma compatibles.
+- **PARCHE** (1.3.1): solo correcciones.
+
+Cada versión publicada sube `versionCode` en uno y lleva una etiqueta `vX.Y.Z` en git.
+
+## [1.3.1] - 2026-11-22
+
+### Corregido
+- **Word y PowerPoint con tablas**: el texto ya no sale con trozos de XML. El
+  extractor de DOCX, XLSX y PPTX ahora usa un lector XML real en lugar de
+  expresiones regulares.
+- **Excel**: las celdas vacías con formato ya no recorren los valores; se conservan
+  las columnas vacías, las hojas salen en el orden del libro (antes `sheet10` iba
+  antes que `sheet2`), las fechas se muestran como fecha y los decimales sin ruido.
+- **Formatos antiguos** (.doc, .xls, .ppt): mensaje claro que pide guardarlos como
+  .docx, .xlsx o .pptx en lugar de "no se encontró texto".
+- **DOCX generado dañado**: se quitan los caracteres que XML no admite (nulos,
+  saltos de página de PDF) y los tabuladores se escriben como tabuladores de Word.
+- **Archivos sobrescritos**: convertir dos veces el mismo archivo ya no reemplaza
+  el anterior; todas las salidas usan un nombre libre (`_1`, `_2`…).
+- **Nombres con acentos**: "Tarea_Español" ya no se guarda como "Tarea_Espa_ol".
+- **Comprimir PDF** ahora comprime de verdad: vuelve a codificar las imágenes
+  grandes. Si el PDF ya está optimizado lo dice y no deja una copia inútil.
+- **Texto a PDF**: fuente Unicode incrustada (comillas tipográficas, rayas, €,
+  griego, cirílico); las líneas se cortan por ancho real, las palabras muy largas
+  (URL) se parten y las páginas llevan número.
+- **Marca de agua** centrada en la diagonal de cada página, con transparencia real.
+- **Fotos de lado**: imagen a PDF, visor y OCR respetan la orientación EXIF.
+- **Cierres por memoria**: el visor y el OCR reducen las fotos al decodificarlas;
+  los PDF se abren con memoria acotada (lo que no cabe va a un archivo temporal).
+- **PDF con contraseña o dañado**: mensaje claro en lugar de un error técnico.
+- **Borrar del historial** ahora borra también el archivo interno, y permite
+  borrar la copia de Documentos/FileShifter. "Limpiar" vacía también la carpeta interna.
+- **Historial con muchos archivos**: la lista ahora es perezosa (solo carga las
+  miniaturas visibles).
+- **Cierre al regresar** de Editar PDF o Modo Entrega durante la animación.
+- **Corrector**: ya no marca palabras válidas sin tilde ("practica", "publico",
+  "numero", "ultimo"); une tilde y mayúscula al inicio de oración ("Aquí"); no
+  deja doble espacio al quitar una palabra repetida; las abreviaturas ("etc.",
+  "Dr.") ya no cuentan como fin de oración; revisa en segundo plano y en tiempo
+  lineal (antes un texto largo congelaba la pantalla).
+- **Convertir varios archivos**: si uno falla, los demás se convierten y el
+  mensaje dice cuál falló y por qué.
+- **Quitar un archivo** de la lista de Convertir actualiza los formatos de salida.
+- **Renombrar**: "mi.tarea" ya no pierde la extensión; la copia de Documentos se
+  renombra en su sitio en lugar de duplicarse.
+- **Textos con acentos de Excel/Windows** (CSV en Windows-1252) se leen bien.
+- **Tamaño de archivo** real cuando el proveedor no lo informa.
+- **Editar PDF**: eliminar o reordenar sin páginas válidas da un aviso; reordenar
+  conserva al final las páginas no mencionadas en lugar de perderlas.
+- Las copias temporales (fotos, lectura de QR) se borran solas; la limpieza de
+  caché ya no retrasa el arranque.
+- Los errores internos ya no se muestran en crudo al usuario.

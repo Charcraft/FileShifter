@@ -46,7 +46,15 @@ class ConvertViewModel(private val repositorio: DocumentoRepository) : ViewModel
 
     fun quitar(uri: String) {
         _estado.update { estado ->
-            estado.copy(archivos = estado.archivos.filterNot { it.uri == uri })
+            val restantes = estado.archivos.filterNot { it.uri == uri }
+            // Al quitar un archivo cambian los formatos posibles (p. ej. ya no hay PDF).
+            val salidas = restantes.flatMap { salidasCompatibles(it.tipo) }.distinct()
+            estado.copy(
+                archivos = restantes,
+                salidasDisponibles = salidas,
+                objetivo = estado.objetivo?.takeIf { it in salidas } ?: salidas.firstOrNull(),
+                resultado = null
+            )
         }
     }
 

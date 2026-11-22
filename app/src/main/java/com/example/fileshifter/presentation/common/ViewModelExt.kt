@@ -5,7 +5,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.runtime.remember
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
 import com.example.fileshifter.AppContainer
 import com.example.fileshifter.FileShifterApp
 
@@ -24,4 +28,16 @@ inline fun <reified VM : ViewModel> appViewModel(
     } else {
         viewModel(viewModelStoreOwner = viewModelStoreOwner, factory = factory)
     }
+}
+
+/**
+ * Entrada del grafo anidado (por ejemplo "edit_flow") para compartir su ViewModel
+ * entre pasos. Se recuerda por la entrada actual de la pantalla, no por el
+ * NavController: así no se busca un grafo que ya salió de la pila durante la
+ * animación de regreso (eso cerraba la app).
+ */
+@Composable
+fun rememberEntradaPadre(navController: NavController, ruta: String): NavBackStackEntry {
+    val actual = LocalViewModelStoreOwner.current as? NavBackStackEntry
+    return remember(actual) { navController.getBackStackEntry(ruta) }
 }

@@ -65,6 +65,8 @@ class QrViewModel(
                 repositorio.copiarTemporal(uri, "qr_${System.currentTimeMillis()}.jpg")
             }.getOrNull()
             val codigo = archivo?.let { runCatching { ocr.leerCodigo(it) }.getOrNull() }
+            // La copia temporal ya no hace falta.
+            archivo?.delete()
             _estado.update {
                 it.copy(
                     leyendoGaleria = false,

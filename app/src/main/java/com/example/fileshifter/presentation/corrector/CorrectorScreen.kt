@@ -113,8 +113,8 @@ fun CorrectorScreen(navController: NavController) {
                                 TextButton(onClick = {
                                     teclado?.hide()
                                     vm.revisar()
-                                }, enabled = estado.texto.isNotBlank()) {
-                                    Text("Revisar", color = Primary)
+                                }, enabled = estado.texto.isNotBlank() && !estado.revisando) {
+                                    Text(if (estado.revisando) "Revisando…" else "Revisar", color = Primary)
                                 }
                                 TextButton(
                                     onClick = {

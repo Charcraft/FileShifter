@@ -23,8 +23,15 @@ class FileShifterApp : Application() {
         super.onCreate()
         PDFBoxResourceLoader.init(applicationContext)
         container = AppContainer(this)
-        // El cache del visor es desechable: se recorta al abrir la app.
-        CacheVisor.limpiar(this)
+        // Limpieza de cachés en segundo plano para no retrasar el arranque.
+        Thread({
+            CacheVisor.limpiar(this)
+            Archivos.limpiarTemporales(this)
+        }, "limpieza-cache").apply {
+            priority = Thread.MIN_PRIORITY
+            isDaemon = true
+            start()
+        }
     }
 }
 

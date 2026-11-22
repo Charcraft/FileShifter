@@ -63,6 +63,7 @@ import com.example.fileshifter.presentation.common.Pasos
 import com.example.fileshifter.presentation.common.Tarjeta
 import com.example.fileshifter.presentation.common.TarjetaResultado
 import com.example.fileshifter.presentation.common.appViewModel
+import com.example.fileshifter.presentation.common.rememberEntradaPadre
 import com.example.fileshifter.presentation.common.iconoDeArchivo
 import com.example.fileshifter.ui.theme.AmberText
 import com.example.fileshifter.ui.theme.Background
@@ -76,7 +77,7 @@ import com.example.fileshifter.ui.theme.TextSecondary
 
 @Composable
 private fun editViewModel(navController: NavController): EditFlowViewModel {
-    val padre = remember(navController) { navController.getBackStackEntry(Screen.EditGraph.route) }
+    val padre = rememberEntradaPadre(navController, Screen.EditGraph.route)
     return appViewModel(padre) { EditFlowViewModel(it.documentoRepository) }
 }
 
