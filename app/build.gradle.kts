@@ -28,8 +28,8 @@ android {
         targetSdk = 36
         // Versionado: versionCode sube en 1 con cada versión publicada;
         // versionName sigue semver (ver CHANGELOG.md).
-        versionCode = 7
-        versionName = "2.0.0"
+        versionCode = 8
+        versionName = "2.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -116,9 +116,12 @@ dependencies {
     implementation(libs.androidx.profileinstaller)
     // Desenfoque de fondo para las superficies de vidrio (Android 12+; respaldo translúcido antes).
     implementation(libs.haze)
+    // Pantalla de carga oficial (Android 12+ y respaldo en 8-11).
+    implementation(libs.androidx.splashscreen)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.compose.ui.test.accesibilidad)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)

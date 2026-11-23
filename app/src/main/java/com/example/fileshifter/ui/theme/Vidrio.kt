@@ -190,6 +190,21 @@ fun Modifier.vidrioDesenfocado(
     return conDesenfoque.brilloVidrio(forma, intensidadBrillo)
 }
 
+/**
+ * true si la persona activó "Quitar animaciones" en Accesibilidad (escala de
+ * animación en 0). Las animaciones decorativas se omiten; las de estado (un
+ * color que cambia) siguen, porque Compose ya las acorta a cero.
+ */
+@Composable
+fun animacionesReducidas(): Boolean {
+    val contexto = androidx.compose.ui.platform.LocalContext.current
+    return remember {
+        android.provider.Settings.Global.getFloat(
+            contexto.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f
+        ) == 0f
+    }
+}
+
 /** Botones y tarjetas se "hunden" un poco al tocarlos, con un rebote de resorte. */
 @Composable
 fun Modifier.escalaAlPresionar(interaccion: InteractionSource, escala: Float = 0.96f): Modifier {
@@ -212,7 +227,8 @@ fun Modifier.escalaAlPresionar(interaccion: InteractionSource, escala: Float = 0
 @Composable
 fun Modifier.aparecer(indice: Int, clave: String = ""): Modifier {
     val mostrado = rememberSaveable(clave) { booleanArrayOf(false) }
-    val progreso = remember(clave) { Animatable(if (mostrado[0]) 1f else 0f) }
+    val reducidas = animacionesReducidas()
+    val progreso = remember(clave) { Animatable(if (mostrado[0] || reducidas) 1f else 0f) }
     val desplazamiento = with(LocalDensity.current) { 14.dp.toPx() }
     LaunchedEffect(clave) {
         if (progreso.value < 1f) {

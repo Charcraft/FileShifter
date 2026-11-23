@@ -5,6 +5,9 @@
     android:viewportWidth="80"
     android:viewportHeight="80">
 
+    <!-- Centrado óptico: el documento y la burbuja de la flecha juntos tienen su
+         centro en (44, 41); se desplazan para quedar en el centro (40, 40). -->
+    <group android:translateX="-4" android:translateY="-1">
     <path
         android:fillColor="@android:color/transparent"
         android:strokeColor="#FFFFFF"
@@ -61,4 +64,5 @@
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:pathData="M27.5,66 L29.5,68 L33,64" />
+    </group>
 </vector>

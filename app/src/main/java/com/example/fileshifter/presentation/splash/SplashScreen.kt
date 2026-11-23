@@ -51,9 +51,13 @@ import com.example.fileshifter.presentation.common.Tarjeta
 import com.example.fileshifter.ui.theme.Primary
 import com.example.fileshifter.ui.theme.TextPrimary
 import com.example.fileshifter.ui.theme.TextSecondary
+import com.example.fileshifter.ui.theme.animacionesReducidas
 import com.example.fileshifter.ui.theme.aparecer
 import com.example.fileshifter.ui.theme.fondoLiquido
 import com.example.fileshifter.ui.theme.vidrio
+import com.example.fileshifter.ui.theme.brilloVidrio
+import com.example.fileshifter.ui.theme.sombraSuave
+import androidx.compose.ui.draw.clip
 import kotlinx.coroutines.launch
 
 @Composable
@@ -62,13 +66,16 @@ fun SplashScreen(navController: NavController) {
     val contexto = LocalContext.current
 
     // Los anillos "respiran" alrededor del logo; solo existe en esta pantalla.
+    val reducidas = animacionesReducidas()
     val pulso = rememberInfiniteTransition(label = "pulso")
-    val respiracion by pulso.animateFloat(
+    val respiracionAnimada by pulso.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(2600, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "respiracion"
     )
+    // Con "Quitar animaciones" los anillos se quedan quietos.
+    val respiracion = if (reducidas) 0.5f else respiracionAnimada
 
     Box(Modifier.fillMaxSize().fondoLiquido(), contentAlignment = Alignment.TopCenter) {
         Column(
@@ -103,19 +110,18 @@ fun SplashScreen(navController: NavController) {
                         }
                         .vidrio(CircleShape, sombra = false, intensidad = 0.8f)
                 )
-                Box(
-                    Modifier
+                // El logotipo ya trae su tarjeta blanca: se le añade solo la luz del
+                // vidrio y la sombra, sin anidar otra tarjeta (antes se veía descentrado).
+                val formaLogo = RoundedCornerShape(31.dp)
+                Image(
+                    painter = painterResource(R.drawable.ic_logo_marca),
+                    contentDescription = "Logotipo de FileShifter",
+                    modifier = Modifier
                         .size(124.dp)
-                        .vidrio(RoundedCornerShape(34.dp))
-                        .padding(10.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Image(
-                        painter = painterResource(R.drawable.ic_logo_marca),
-                        contentDescription = "Logotipo de FileShifter",
-                        modifier = Modifier.size(100.dp)
-                    )
-                }
+                        .sombraSuave(formaLogo, radio = 18.dp, desplazamientoY = 8.dp)
+                        .clip(formaLogo)
+                        .brilloVidrio(formaLogo, intensidad = 0.7f)
+                )
             }
 
             Spacer(Modifier.height(24.dp))

@@ -16,8 +16,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
+import androidx.core.splashscreen.SplashScreen
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.navigation.compose.rememberNavController
 import com.example.fileshifter.navigation.AppNav
+import com.example.fileshifter.presentation.common.EntradaExterna
 import com.example.fileshifter.ui.theme.FileShifterTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -36,7 +39,12 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Pantalla de carga oficial: se instala antes de super.onCreate.
+        val arranque = installSplashScreen()
         super.onCreate(savedInstanceState)
+        animarSalidaDelArranque(arranque)
+        // Solo al crear: al girar la pantalla no se vuelven a recibir los mismos archivos.
+        if (savedInstanceState == null) EntradaExterna.recibir(intent)
 
         pedirAlmacenamientoSiHaceFalta()
 
@@ -62,6 +70,37 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /**
+     * El logotipo crece un poco y se desvanece mientras el fondo se funde con la
+     * primera pantalla (300 ms). Con "Quitar animaciones" activado, sale al instante.
+     */
+    private fun animarSalidaDelArranque(arranque: SplashScreen) {
+        arranque.setOnExitAnimationListener { proveedor ->
+            val escalaSistema = android.provider.Settings.Global.getFloat(
+                contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f
+            )
+            if (escalaSistema == 0f) {
+                proveedor.remove()
+                return@setOnExitAnimationListener
+            }
+            val curva = android.view.animation.PathInterpolator(0.2f, 0.9f, 0.25f, 1f)
+            proveedor.iconView.animate()
+                .scaleX(1.18f).scaleY(1.18f).alpha(0f)
+                .setDuration(300L).setInterpolator(curva)
+                .start()
+            proveedor.view.animate()
+                .alpha(0f)
+                .setStartDelay(80L).setDuration(260L).setInterpolator(curva)
+                .withEndAction { proveedor.remove() }
+                .start()
+        }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        EntradaExterna.recibir(intent)
     }
 
     companion object {

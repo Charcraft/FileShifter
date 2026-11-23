@@ -35,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -91,9 +92,12 @@ fun HistoryScreen(navController: NavController) {
     var editando by remember { mutableStateOf<HistorialEntity?>(null) }
     var nombreNuevo by remember { mutableStateOf("") }
     var borrando by remember { mutableStateOf<HistorialEntity?>(null) }
+    var busqueda by rememberSaveable { mutableStateOf("") }
 
+    val consulta = sinAcentos(busqueda.trim())
     val filtrados = historial.filter { item ->
-        when (filtro) {
+        (consulta.isEmpty() || sinAcentos(item.nombre).contains(consulta) ||
+            sinAcentos(item.operacion).contains(consulta)) && when (filtro) {
             "Todos" -> true
             "PDF" -> item.nombre.endsWith(".pdf", true)
             "IMG" -> item.nombre.matches(Regex(".*\\.(png|jpe?g|webp|heic|bmp)$", RegexOption.IGNORE_CASE))
@@ -130,6 +134,18 @@ fun HistoryScreen(navController: NavController) {
                         modifier = Modifier.weight(1f)
                     )
                     TextButton(onClick = vm::descartarAviso) { Text("Cerrar", color = TextMuted) }
+                }
+            }
+            if (historial.size > 3) {
+                ContenidoResponsive {
+                    CampoTexto(
+                        valor = busqueda,
+                        onCambia = { busqueda = it },
+                        etiqueta = "Buscar en el historial",
+                        placeholder = "Nombre del archivo u operación",
+                        singleLine = true,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)
+                    )
                 }
             }
             LazyRow(
@@ -169,7 +185,9 @@ fun HistoryScreen(navController: NavController) {
                     Column(Modifier.padding(16.dp)) {
                         Tarjeta {
                             Text(
-                                if (historial.isEmpty()) {
+                                if (consulta.isNotEmpty()) {
+                                    "Nada coincide con «${busqueda.trim()}»."
+                                } else if (historial.isEmpty()) {
                                     "Todavía no hay archivos. Todo lo que generes se guarda en la carpeta FileShifter/."
                                 } else {
                                     "No hay archivos de este tipo."
@@ -402,3 +420,7 @@ private fun MiniaturaHistorial(item: HistorialEntity) {
     }
 }
 
+/** Para buscar sin importar acentos ni mayúsculas: "Práctica" == "practica". */
+private fun sinAcentos(texto: String): String =
+    java.text.Normalizer.normalize(texto.lowercase(), java.text.Normalizer.Form.NFD)
+        .replace(Regex("\\p{Mn}+"), "")

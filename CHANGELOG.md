@@ -10,6 +10,42 @@ proyecto usa [versionado semántico](https://semver.org/lang/es/):
 
 Cada versión publicada sube `versionCode` en uno y lleva una etiqueta `vX.Y.Z` en git.
 
+## [2.1.0] - 2026-11-23
+
+### Nuevo
+- **Compartir con FileShifter / Abrir con FileShifter**: desde WhatsApp, Gmail,
+  el explorador o cualquier app. Las imágenes van a Imagen a PDF, los PDF a
+  Editar PDF y los documentos de Office, texto, CSV y HTML a Convertir, ya
+  cargados. Solo se aceptan URIs `content://` (nunca rutas de archivo ajenas).
+- **Modo Entrega recuerda tus datos** (nombre, matrícula, institución, carrera y
+  docente) solo en este teléfono; se pueden olvidar con un toque.
+- **Buscador en el historial**, sin importar acentos ni mayúsculas.
+- **Referencias: "Copiar bibliografía"**: todas las guardadas en APA 7, en orden
+  alfabético, listas para pegar.
+- **Validador: el QR se comparte como imagen** junto con el resumen y el hash.
+
+### Pantalla de carga y logotipo
+- Pantalla de carga oficial (`core-splashscreen`) con el fondo de la marca y
+  salida animada (el logo crece y se desvanece, 300 ms).
+- **Logotipo recentrado**: el documento y la burbuja de la flecha estaban 4 dp a
+  la derecha del centro; se corrigió en el logo, el icono de la app y la barra.
+- El icono de arranque cabe en la zona segura (antes el sistema lo recortaba).
+- La bienvenida ya no anida una tarjeta dentro de otra.
+
+### Accesibilidad y flujo
+- Respeta **"Quitar animaciones"** del sistema: entradas escalonadas, anillos de
+  la bienvenida y salida del arranque se omiten.
+- Con **letra grande** el inicio pasa a 2 columnas y los títulos usan 2 líneas.
+- Más contraste en subtítulos y etiquetas que seguían en celeste claro.
+- Si un archivo compartido no trae extensión, el tipo se deduce de su MIME.
+- Prueba automática de accesibilidad (Accessibility Test Framework de Google)
+  en 9 pantallas: etiquetas, tamaño táctil y contraste.
+
+### Verificado
+- 29 pruebas unitarias y 45 instrumentadas en verde (emulador Android 17, 16 KB).
+- Versión de tienda (R8): arranque en frío en 0.97 s y "Compartir con
+  FileShifter" desde la app Archivos hasta el PDF convertido.
+
 ## [2.0.0] - 2026-11-22
 
 ### Rediseño Liquid Glass

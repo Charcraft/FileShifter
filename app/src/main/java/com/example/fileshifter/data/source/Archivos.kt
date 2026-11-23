@@ -9,6 +9,7 @@ import android.provider.MediaStore
 import android.provider.OpenableColumns
 import androidx.core.content.FileProvider
 import com.example.fileshifter.data.model.ArchivoSeleccionado
+import com.example.fileshifter.data.model.TipoDocumento
 import com.example.fileshifter.data.model.tipoPorNombre
 import java.io.File
 import java.io.FileOutputStream
@@ -59,12 +60,22 @@ object Archivos {
     }
 
     fun describir(context: Context, uri: Uri): ArchivoSeleccionado {
-        val nombre = nombreDe(context, uri)
+        var nombre = nombreDe(context, uri)
+        var tipo = tipoPorNombre(nombre)
+        // Algunas apps comparten archivos sin extensión en el nombre: se usa el tipo MIME.
+        if (tipo == TipoDocumento.DESCONOCIDO) {
+            val extension = runCatching { context.contentResolver.getType(uri) }.getOrNull()
+                ?.let { android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(it) }
+            if (extension != null) {
+                nombre = "$nombre.$extension"
+                tipo = tipoPorNombre(nombre)
+            }
+        }
         return ArchivoSeleccionado(
             uri = uri.toString(),
             nombre = nombre,
             tamanoBytes = tamanoDe(context, uri),
-            tipo = tipoPorNombre(nombre)
+            tipo = tipo
         )
     }
 

@@ -42,6 +42,7 @@ import com.example.fileshifter.presentation.common.Migas
 import com.example.fileshifter.presentation.common.PantallaBase
 import com.example.fileshifter.presentation.common.Tarjeta
 import com.example.fileshifter.presentation.common.TarjetaResultado
+import com.example.fileshifter.presentation.common.RecibirArchivosExternos
 import com.example.fileshifter.presentation.common.appViewModel
 import com.example.fileshifter.presentation.common.iconoDeArchivo
 import com.example.fileshifter.presentation.settings.SettingsViewModel
@@ -57,6 +58,7 @@ import com.example.fileshifter.ui.theme.TextSecondary
 @Composable
 fun ConvertScreen(navController: NavController) {
     val vm: ConvertViewModel = appViewModel { ConvertViewModel(it.documentoRepository) }
+    RecibirArchivosExternos(Screen.Convert.route) { vm.onArchivosSeleccionados(it) }
     val estado by vm.estado.collectAsStateWithLifecycle()
     val ajustesVm: SettingsViewModel = appViewModel {
         SettingsViewModel(it.ajustesRepository, it.historialRepository, it.carpetaSalida)

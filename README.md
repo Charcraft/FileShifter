@@ -9,7 +9,7 @@ un catálogo abierto cuando hay conexión.
 - **Matrícula:** 253432 — Grupo 4C
 - **Materia:** Desarrollo de Aplicaciones Móviles
 - **Arquitectura:** MVVM (View → ViewModel → Repository → Datos)
-- **Versión:** 2.0.0 (historial de cambios en [CHANGELOG.md](CHANGELOG.md))
+- **Versión:** 2.1.0 (historial de cambios en [CHANGELOG.md](CHANGELOG.md))
 
 ---
 
@@ -21,7 +21,7 @@ un catálogo abierto cuando hay conexión.
 | Instalación en dispositivo real (SM-A525M, Android 14) | ✅ |
 | Pruebas unitarias (`testDebugUnitTest`) | ✅ 29/29 (corrector, Office, formatos y detector) |
 | Versión de tienda con R8 | ✅ probada en emulador (Crossref y conversión DOCX → PDF) |
-| Pruebas de extremo a extremo (`connectedDebugAndroidTest`) | ✅ 41/41 en emulador Android 17 con páginas de 16 KB |
+| Pruebas de extremo a extremo (`connectedDebugAndroidTest`) | ✅ 45/45 en emulador Android 17 con páginas de 16 KB (incluye accesibilidad) |
 | Conversión PDF → DOCX y DOCX → PDF verificada | ✅ contenido conservado |
 | Archivos guardados en `Documentos/FileShifter` | ✅ visibles en el explorador |
 | Consulta a Crossref con resultados en pantalla | ✅ verificado |
@@ -48,7 +48,8 @@ Evidencias de la ejecución en el teléfono: **[docs/evidencias](docs/evidencias
 | F6 | Validador con semáforo, SHA-256 y QR | ✅ |
 | F7 | Escáner con detección de bordes, corrección de perspectiva, filtros de escaneo, OCR y PDF | ✅ |
 | F8 | QR / barras (leer, generar, historial y abrir el enlace leído) | ✅ |
-| F9 | **Referencias bibliográficas** (Crossref, cita APA y respaldo offline) | ✅ |
+| F9 | **Referencias bibliográficas** (Crossref, cita APA, bibliografía completa y respaldo offline) | ✅ |
+| — | **Compartir / Abrir con FileShifter** desde cualquier app | ✅ |
 
 Extras: **Historial** con Room, **Ajustes** con DataStore y flujo configurable
 (los interruptores ya ocultan las sugerencias de Corregir / Entrega / Validar
@@ -222,7 +223,7 @@ y lleva su etiqueta `vX.Y.Z` y su entrada en `CHANGELOG.md`.
 Las pruebas instrumentadas corren en el teléfono y trabajan con archivos reales:
 escriben el origen, convierten con el repositorio y vuelven a abrir el resultado
 para comprobar su contenido (páginas del PDF, texto del DOCX, hash SHA-256,
-lectura del QR con ML Kit). En total son **29 pruebas unitarias y 41 instrumentadas**.
+lectura del QR con ML Kit). En total son **29 pruebas unitarias y 45 instrumentadas**.
 
 | Suite | Casos | Qué cubre |
 | --- | --- | --- |

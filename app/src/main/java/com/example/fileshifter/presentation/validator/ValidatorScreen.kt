@@ -273,13 +273,31 @@ fun ValidatorScreen(navController: NavController) {
                         enabled = estado.reporte != null,
                         onClick = {
                             val reporte = estado.reporte ?: return@BotonPrincipal
+                            val texto = "FileShifter · ${reporte.nombre}\nHash SHA-256: ${reporte.hash}\n" +
+                                "${reporte.paginas} páginas · ${reporte.tamanoLegible}"
+                            // El QR viaja como imagen junto al resumen: quien lo recibe puede
+                            // escanearlo para comprobar que el PDF es el mismo.
+                            val imagenQr = estado.qr?.let { qr ->
+                                runCatching {
+                                    val archivo = java.io.File(
+                                        com.example.fileshifter.data.source.Archivos.carpetaTemporal(contexto),
+                                        "QR_validacion.png"
+                                    )
+                                    archivo.outputStream().use {
+                                        qr.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+                                    }
+                                    com.example.fileshifter.data.source.Archivos.uriCompartir(contexto, archivo.absolutePath)
+                                }.getOrNull()
+                            }
                             val intent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(
-                                    Intent.EXTRA_TEXT,
-                                    "FileShifter · ${reporte.nombre}\nHash SHA-256: ${reporte.hash}\n" +
-                                        "${reporte.paginas} páginas · ${reporte.tamanoLegible}"
-                                )
+                                putExtra(Intent.EXTRA_TEXT, texto)
+                                if (imagenQr != null) {
+                                    type = "image/png"
+                                    putExtra(Intent.EXTRA_STREAM, imagenQr)
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                } else {
+                                    type = "text/plain"
+                                }
                             }
                             contexto.startActivity(Intent.createChooser(intent, "Compartir"))
                         }

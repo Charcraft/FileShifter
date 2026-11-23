@@ -68,6 +68,7 @@ import com.example.fileshifter.presentation.common.PantallaBase
 import com.example.fileshifter.presentation.common.Tarjeta
 import com.example.fileshifter.presentation.common.TarjetaResultado
 import com.example.fileshifter.presentation.common.TiraInfo
+import com.example.fileshifter.presentation.common.RecibirArchivosExternos
 import com.example.fileshifter.presentation.common.appViewModel
 import com.example.fileshifter.presentation.common.recordarPermisoCamara
 import com.example.fileshifter.ui.theme.Background
@@ -83,6 +84,7 @@ import com.example.fileshifter.ui.theme.TextSecondary
 @Composable
 fun ImageToPdfScreen(navController: NavController) {
     val vm: ImageToPdfViewModel = appViewModel { ImageToPdfViewModel(it.documentoRepository) }
+    RecibirArchivosExternos(Screen.Image.route) { vm.onImagenesSeleccionadas(it) }
     val estado by vm.estado.collectAsStateWithLifecycle()
 
     val selector = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
@@ -222,7 +224,7 @@ fun ImageToPdfScreen(navController: NavController) {
                                         else -> "Alta"
                                     },
                                     style = MaterialTheme.typography.titleSmall,
-                                    color = Primary
+                                    color = PrimaryDark
                                 )
                             }
                             Slider(

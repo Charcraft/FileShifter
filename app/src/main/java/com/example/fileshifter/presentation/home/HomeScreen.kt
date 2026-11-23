@@ -136,7 +136,9 @@ fun HomeScreen(navController: NavController) {
                     Spacer(Modifier.height(12.dp))
 
                     BoxWithConstraints {
-                        val columnas = if (maxWidth < 340.dp) 2 else 3
+                        // Con letra grande (Accesibilidad) se pasa a 2 columnas para que los títulos quepan.
+                        val anchoEfectivo = maxWidth / androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+                        val columnas = if (anchoEfectivo < 340.dp) 2 else 3
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             herramientas.chunked(columnas).forEachIndexed { nFila, fila ->
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -216,7 +218,7 @@ private fun TarjetaHerramienta(
             herramienta.titulo,
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
             color = TextPrimary,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
         Text(

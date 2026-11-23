@@ -239,6 +239,20 @@ fun ReferenciasScreen(navController: NavController) {
                             accion = "Vaciar",
                             onAccion = { confirmarVaciar = true }
                         )
+                        Spacer(Modifier.height(6.dp))
+                        // Toda la lista en APA 7: orden alfabético y una referencia por párrafo.
+                        var copiada by remember { mutableStateOf(false) }
+                        BotonSecundario(
+                            texto = if (copiada) "Bibliografía copiada ✓" else "Copiar bibliografía (${guardadas.size})",
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            val bibliografia = guardadas
+                                .map { it.aModelo().citaApa() }
+                                .sortedWith(String.CASE_INSENSITIVE_ORDER)
+                                .joinToString("\n\n")
+                            portapapeles.setText(AnnotatedString("Referencias\n\n$bibliografia"))
+                            copiada = true
+                        }
                         Spacer(Modifier.height(10.dp))
 
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

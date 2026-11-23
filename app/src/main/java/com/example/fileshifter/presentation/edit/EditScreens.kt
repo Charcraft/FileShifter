@@ -63,6 +63,7 @@ import com.example.fileshifter.presentation.common.PantallaBase
 import com.example.fileshifter.presentation.common.Pasos
 import com.example.fileshifter.presentation.common.Tarjeta
 import com.example.fileshifter.presentation.common.TarjetaResultado
+import com.example.fileshifter.presentation.common.RecibirArchivosExternos
 import com.example.fileshifter.presentation.common.appViewModel
 import com.example.fileshifter.presentation.common.rememberEntradaPadre
 import com.example.fileshifter.presentation.common.iconoDeArchivo
@@ -96,6 +97,7 @@ private fun iconoEdicion(tipo: TipoEdicion): ImageVector = when (tipo) {
 @Composable
 fun EditPickerScreen(navController: NavController) {
     val vm = editViewModel(navController)
+    RecibirArchivosExternos(Screen.EditGraph.route) { vm.onArchivosSeleccionados(it) }
     val estado by vm.estado.collectAsStateWithLifecycle()
 
     val selector = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
@@ -278,7 +280,7 @@ private fun TarjetaTipo(
             Text(
                 "Seleccionar ›",
                 style = MaterialTheme.typography.labelLarge,
-                color = Primary
+                color = PrimaryDark
             )
         }
     }

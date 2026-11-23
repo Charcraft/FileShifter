@@ -6,6 +6,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import com.example.fileshifter.presentation.common.EntradaExterna
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -55,6 +57,21 @@ private val CURVA = CubicBezierEasing(0.2f, 0.9f, 0.25f, 1f)
 
 @Composable
 fun AppNav(navController: NavHostController, mostrarBienvenida: Boolean = true) {
+    // Archivos que llegan de otra app: se abre la herramienta que les corresponde.
+    LaunchedEffect(navController) {
+        EntradaExterna.pendiente.collect { entrada ->
+            if (entrada == null) return@collect
+            if (navController.currentDestination?.route == Screen.Splash.route) {
+                navController.navigate(Screen.Home.route) {
+                    popUpTo(Screen.Splash.route) { inclusive = true }
+                }
+            }
+            navController.navigate(entrada.ruta) {
+                launchSingleTop = true
+                popUpTo(Screen.Home.route)
+            }
+        }
+    }
     NavHost(
         navController = navController,
         startDestination = if (mostrarBienvenida) Screen.Splash.route else Screen.Home.route,

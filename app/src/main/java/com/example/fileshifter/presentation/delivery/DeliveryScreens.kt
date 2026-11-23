@@ -76,7 +76,7 @@ private val DATOS_EJEMPLO = DatosEntrega(
 @Composable
 private fun deliveryViewModel(navController: NavController): DeliveryViewModel {
     val padre = rememberEntradaPadre(navController, Screen.DeliveryGraph.route)
-    return appViewModel(padre) { DeliveryViewModel(it.documentoRepository) }
+    return appViewModel(padre) { DeliveryViewModel(it.documentoRepository, it.ajustesRepository) }
 }
 
 @Composable
@@ -179,6 +179,23 @@ fun DeliveryStep2Screen(navController: NavController) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 ContenidoResponsive {
                     Column(Modifier.padding(16.dp)) {
+                        if (estado.datosRecordados) {
+                            // Los datos fijos del alumno vienen de la entrega anterior.
+                            Row(
+                                Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    "Usamos tus datos de la entrega anterior (guardados solo en este teléfono).",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TextSecondary,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TextButton(onClick = vm::olvidarDatos) {
+                                    Text("Olvidar", color = PrimaryDark)
+                                }
+                            }
+                        }
                         Tarjeta {
                             Subtitulo("Institución")
                             Campo("Institución", datos.institucion, vm::onInstitucion, "Ej. Universidad Nacional")
@@ -443,7 +460,7 @@ private fun Subtitulo(texto: String) {
     Text(
         texto.uppercase(),
         style = MaterialTheme.typography.labelSmall,
-        color = Primary,
+        color = PrimaryDark,
         fontWeight = FontWeight.Bold
     )
     Spacer(Modifier.height(8.dp))
