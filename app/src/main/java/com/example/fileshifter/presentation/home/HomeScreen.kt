@@ -199,7 +199,7 @@ private fun TarjetaHerramienta(
     val interaccion = remember { MutableInteractionSource() }
     Column(
         modifier
-            .heightIn(min = 122.dp)
+            .heightIn(min = 110.dp)
             .escalaAlPresionar(interaccion, 0.94f)
             .vidrio(RoundedCornerShape(20.dp))
             .clickable(

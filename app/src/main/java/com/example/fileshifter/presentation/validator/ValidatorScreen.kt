@@ -61,6 +61,7 @@ import com.example.fileshifter.ui.theme.AmberText
 import com.example.fileshifter.ui.theme.Background
 import com.example.fileshifter.ui.theme.Border
 import com.example.fileshifter.ui.theme.Primary
+import com.example.fileshifter.ui.theme.PrimaryDark
 import com.example.fileshifter.ui.theme.PrimaryLight
 import com.example.fileshifter.ui.theme.TextMuted
 import com.example.fileshifter.ui.theme.TextPrimary
@@ -225,7 +226,7 @@ fun ValidatorScreen(navController: NavController) {
                                                 },
                                                 contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
                                             ) {
-                                                Text("Copiar", style = MaterialTheme.typography.labelSmall, color = Primary)
+                                                Text("Copiar", style = MaterialTheme.typography.labelSmall, color = PrimaryDark)
                                             }
                                         }
                                         Text(
@@ -245,7 +246,7 @@ fun ValidatorScreen(navController: NavController) {
 
                             Spacer(Modifier.height(12.dp))
                             androidx.compose.material3.TextButton(onClick = { selector.launch("application/pdf") }) {
-                                Text("Elegir otro PDF", color = Primary)
+                                Text("Elegir otro PDF", color = PrimaryDark)
                             }
                         }
                         Spacer(Modifier.height(16.dp))
@@ -294,7 +295,7 @@ private fun Etiqueta(texto: String) {
     Surface(color = PrimaryLight, shape = MaterialTheme.shapes.extraSmall) {
         Text(
             texto,
-            color = Primary,
+            color = PrimaryDark,
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold),
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
         )

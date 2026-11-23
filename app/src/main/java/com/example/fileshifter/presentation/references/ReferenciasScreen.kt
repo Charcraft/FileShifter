@@ -60,6 +60,7 @@ import com.example.fileshifter.presentation.common.TiraInfo
 import com.example.fileshifter.presentation.common.appViewModel
 import com.example.fileshifter.ui.theme.Amber
 import com.example.fileshifter.ui.theme.Primary
+import com.example.fileshifter.ui.theme.PrimaryDark
 import com.example.fileshifter.ui.theme.PrimaryLight
 import com.example.fileshifter.ui.theme.TextMuted
 import com.example.fileshifter.ui.theme.TextPrimary
@@ -72,6 +73,15 @@ fun ReferenciasScreen(navController: NavController) {
     val guardadas by vm.guardadas.collectAsStateWithLifecycle()
     val portapapeles = LocalClipboardManager.current
     var confirmarVaciar by remember { mutableStateOf(false) }
+
+    // Al buscar se cierra el teclado para que se vean los resultados.
+    val teclado = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    val focos = androidx.compose.ui.platform.LocalFocusManager.current
+    fun buscar() {
+        teclado?.hide()
+        focos.clearFocus()
+        vm.buscar()
+    }
 
     PantallaBase(
         titulo = "Referencias",
@@ -113,13 +123,13 @@ fun ReferenciasScreen(navController: NavController) {
                             etiqueta = "Título, autor o tema",
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                            keyboardActions = KeyboardActions(onSearch = { vm.buscar() })
+                            keyboardActions = KeyboardActions(onSearch = { buscar() })
                         )
                         Spacer(Modifier.height(12.dp))
                         BotonPrincipal(
                             texto = if (estado.cargando) "Buscando…" else "Buscar en el catálogo",
                             enabled = estado.consulta.isNotBlank() && !estado.cargando
-                        ) { vm.buscar() }
+                        ) { buscar() }
                     }
 
                     estado.aviso?.let { aviso ->
@@ -135,7 +145,7 @@ fun ReferenciasScreen(navController: NavController) {
                             Text(
                                 aviso,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Primary,
+                                color = PrimaryDark,
                                 modifier = Modifier.weight(1f)
                             )
                             TextButton(onClick = vm::descartarAviso) {
@@ -354,7 +364,7 @@ private fun TarjetaReferencia(
                     modifier = Modifier.size(15.dp)
                 )
                 Spacer(Modifier.width(4.dp))
-                Text("Copiar cita", fontSize = 13.sp, color = Primary)
+                Text("Copiar cita", fontSize = 13.sp, color = PrimaryDark)
             }
         }
     }

@@ -40,6 +40,21 @@ Nueva interfaz de vidrio líquido que conserva la identidad (azul marino
 - Los menús de tres puntos se cierran al elegir una opción.
 - Textos de marketing alineados con el modelo de pago único: "Sin anuncios", "Privado".
 
+### Corregido tras probar en emulador (Android 17, páginas de 16 KB)
+- La barra de estado de la bienvenida mostraba iconos blancos sobre fondo claro.
+- Contraste AA: enlaces, subtítulos y elementos activos pasan de celeste
+  `#0EA5E9` a `#0369A1` (misma familia de marca) cuando son texto.
+- Tocar cualquier parte de un campo de texto (también su etiqueta) lo enfoca.
+- Al buscar referencias se cierra el teclado para ver los resultados.
+- La miniatura del historial muestra la parte superior del documento.
+- Pestañas del lector QR sobre vidrio en lugar de blanco opaco.
+
+### Verificado
+- 29 pruebas unitarias y 41 instrumentadas (antes 39) en verde, en un emulador
+  Android 17 con páginas de 16 KB.
+- Versión de tienda (R8) instalada y usada: búsqueda en Crossref y conversión
+  de un DOCX con tabla a PDF con acentos, comillas tipográficas, raya y €.
+
 ## [1.4.0] - 2026-11-22
 
 ### Plataforma

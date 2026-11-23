@@ -67,6 +67,7 @@ import com.example.fileshifter.presentation.common.iconoDeArchivo
 import com.example.fileshifter.presentation.visor.VisorActivity
 import com.example.fileshifter.ui.theme.Border
 import com.example.fileshifter.ui.theme.Primary
+import com.example.fileshifter.ui.theme.PrimaryDark
 import com.example.fileshifter.ui.theme.PrimaryLight
 import com.example.fileshifter.ui.theme.TextMuted
 import com.example.fileshifter.ui.theme.TextPrimary
@@ -125,7 +126,7 @@ fun HistoryScreen(navController: NavController) {
                     Text(
                         mensaje,
                         style = MaterialTheme.typography.bodySmall,
-                        color = Primary,
+                        color = PrimaryDark,
                         modifier = Modifier.weight(1f)
                     )
                     TextButton(onClick = vm::descartarAviso) { Text("Cerrar", color = TextMuted) }
@@ -391,6 +392,8 @@ private fun MiniaturaHistorial(item: HistorialEntity) {
             bitmap = imagen.asImageBitmap(),
             contentDescription = null,
             contentScale = ContentScale.Crop,
+            // Arriba: el título del documento, no el centro (casi siempre en blanco).
+            alignment = Alignment.TopCenter,
             modifier = Modifier
                 .size(44.dp)
                 .clip(RoundedCornerShape(8.dp))

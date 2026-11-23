@@ -20,7 +20,8 @@ un catálogo abierto cuando hay conexión.
 | `./gradlew assembleDebug` | ✅ compila |
 | Instalación en dispositivo real (SM-A525M, Android 14) | ✅ |
 | Pruebas unitarias (`testDebugUnitTest`) | ✅ 29/29 (corrector, Office, formatos y detector) |
-| Pruebas de extremo a extremo (`connectedDebugAndroidTest`) | 39 casos (última corrida completa: 1.3.0) |
+| Versión de tienda con R8 | ✅ probada en emulador (Crossref y conversión DOCX → PDF) |
+| Pruebas de extremo a extremo (`connectedDebugAndroidTest`) | ✅ 41/41 en emulador Android 17 con páginas de 16 KB |
 | Conversión PDF → DOCX y DOCX → PDF verificada | ✅ contenido conservado |
 | Archivos guardados en `Documentos/FileShifter` | ✅ visibles en el explorador |
 | Consulta a Crossref con resultados en pantalla | ✅ verificado |
@@ -221,7 +222,7 @@ y lleva su etiqueta `vX.Y.Z` y su entrada en `CHANGELOG.md`.
 Las pruebas instrumentadas corren en el teléfono y trabajan con archivos reales:
 escriben el origen, convierten con el repositorio y vuelven a abrir el resultado
 para comprobar su contenido (páginas del PDF, texto del DOCX, hash SHA-256,
-lectura del QR con ML Kit). En total son **29 pruebas unitarias y 39 instrumentadas**.
+lectura del QR con ML Kit). En total son **29 pruebas unitarias y 41 instrumentadas**.
 
 | Suite | Casos | Qué cubre |
 | --- | --- | --- |
@@ -232,7 +233,7 @@ lectura del QR con ML Kit). En total son **29 pruebas unitarias y 39 instrumenta
 | `RenombrarE2ETest` | 5 | Renombrar archivo, copia pública y registro; extensión, caracteres inválidos y duplicados |
 | `EscaneoCalidadTest` | 1 | Resolución y calidad del escaneo en el dispositivo |
 | `PortadaRenderTest` | 1 | Dibujo de la portada de entrega |
-| `PdfEngineTest` | 5 | Unir, dividir, rotar, marca de agua, rangos de páginas |
+| `PdfEngineTest` | 8 | Unir, dividir, rotar, marca de agua, rangos, Unicode, URL larga y compresión real |
 | `DetectorDocumentoTest` (JVM) | 5 | Esquinas del documento en imágenes claras y oscuras |
 | `CorrectorOrtograficoTest` (JVM) | 6 | Tildes, repeticiones y errores frecuentes |
 | `FormatosTest` (JVM) | 4 | Matriz de conversiones que ofrece la pantalla |

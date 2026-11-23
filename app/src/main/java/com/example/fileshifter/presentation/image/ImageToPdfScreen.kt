@@ -73,6 +73,7 @@ import com.example.fileshifter.presentation.common.recordarPermisoCamara
 import com.example.fileshifter.ui.theme.Background
 import com.example.fileshifter.ui.theme.Border
 import com.example.fileshifter.ui.theme.Primary
+import com.example.fileshifter.ui.theme.PrimaryDark
 import com.example.fileshifter.ui.theme.PrimaryLight
 import com.example.fileshifter.ui.theme.SurfaceMuted
 import com.example.fileshifter.ui.theme.TextMuted
@@ -148,7 +149,7 @@ fun ImageToPdfScreen(navController: NavController) {
                                 )
                             }
                             TextButton(onClick = { selector.launch("image/*") }) {
-                                Text("+ Añadir imágenes", color = Primary)
+                                Text("+ Añadir imágenes", color = PrimaryDark)
                             }
                         }
 
@@ -399,13 +400,13 @@ private fun OpcionSalida(
             Text(
                 titulo,
                 style = MaterialTheme.typography.titleSmall,
-                color = if (activa) Primary else TextSecondary,
+                color = if (activa) PrimaryDark else TextSecondary,
                 fontWeight = FontWeight.SemiBold
             )
             Text(
                 detalle,
                 style = MaterialTheme.typography.bodySmall,
-                color = if (activa) Primary else TextMuted
+                color = if (activa) PrimaryDark else TextMuted
             )
         }
     }

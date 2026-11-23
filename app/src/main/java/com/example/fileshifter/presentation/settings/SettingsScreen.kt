@@ -54,6 +54,7 @@ import com.example.fileshifter.presentation.common.appViewModel
 import com.example.fileshifter.presentation.common.recordarPermisoCamara
 import com.example.fileshifter.ui.theme.Border
 import com.example.fileshifter.ui.theme.Primary
+import com.example.fileshifter.ui.theme.PrimaryDark
 import com.example.fileshifter.ui.theme.PrimaryLight
 import com.example.fileshifter.ui.theme.TextMuted
 import com.example.fileshifter.ui.theme.TextPrimary
@@ -176,7 +177,7 @@ fun SettingsScreen(navController: NavController) {
                                     if (permisoCamara.concedido) "Ajustes"
                                     else if (permisoCamara.bloqueado) "Abrir ajustes"
                                     else "Permitir",
-                                    color = Primary
+                                    color = PrimaryDark
                                 )
                             }
                         }

@@ -92,6 +92,52 @@ class PdfEngineTest {
     }
 
     @Test
+    fun textoUnicodeSeConservaYLosEmojisNoRompenElPdf() {
+        val texto = "“Comillas” — raya… 25 € · Ñandú · Ελληνικά · Привет\nCon emoji 😀 y\ttabulador"
+        val pdf = PdfEngine.textoAPdf(texto, "Unicode", File(carpeta, "unicode.pdf"))
+        val leido = PdfEngine.pdfATexto(contexto, Uri.fromFile(pdf))
+        listOf("“Comillas”", "—", "€", "Ñandú", "Ελληνικά", "Привет").forEach {
+            assertTrue("Falta '$it' en: $leido", leido.contains(it))
+        }
+    }
+
+    @Test
+    fun lineasLargasNoSeSalenDeLaPagina() {
+        val url = "https://ejemplo.com/" + "x".repeat(400)
+        val pdf = PdfEngine.textoAPdf(url, "URL", File(carpeta, "url.pdf"))
+        val leido = PdfEngine.pdfATexto(contexto, Uri.fromFile(pdf)).replace("\n", "").replace("\r", "")
+        assertTrue("La URL debe conservarse completa partida en líneas", leido.contains("x".repeat(400)))
+    }
+
+    @Test
+    fun comprimirReduceUnPdfConFotoGrande() {
+        // Imagen de 3000x3000 con ruido: sin pérdida pesa varios MB.
+        val bitmap = android.graphics.Bitmap.createBitmap(3000, 3000, android.graphics.Bitmap.Config.ARGB_8888)
+        val aleatorio = java.util.Random(7)
+        val fila = IntArray(3000)
+        for (y in 0 until 3000) {
+            for (x in 0 until 3000) fila[x] = 0xFF000000.toInt() or aleatorio.nextInt(0xFFFFFF)
+            bitmap.setPixels(fila, 0, 3000, 0, y, 3000, 1)
+        }
+        val original = File(carpeta, "foto.pdf")
+        com.tom_roush.pdfbox.pdmodel.PDDocument().use { doc ->
+            val pagina = com.tom_roush.pdfbox.pdmodel.PDPage()
+            doc.addPage(pagina)
+            val imagen = com.tom_roush.pdfbox.pdmodel.graphics.image.LosslessFactory.createFromImage(doc, bitmap)
+            com.tom_roush.pdfbox.pdmodel.PDPageContentStream(doc, pagina).use { it.drawImage(imagen, 0f, 0f, 600f, 600f) }
+            doc.save(original)
+        }
+        bitmap.recycle()
+
+        val comprimido = PdfEngine.comprimir(contexto, Uri.fromFile(original), File(carpeta, "foto_c.pdf"))
+        assertTrue(
+            "Debe pesar menos: ${original.length()} -> ${comprimido.length()}",
+            comprimido.length() < original.length() / 2
+        )
+        assertEquals(1, PdfEngine.info(contexto, Uri.fromFile(comprimido)).paginas)
+    }
+
+    @Test
     fun parseaRangosDePaginas() {
         assertEquals(listOf(2, 4, 5, 6), PdfEngine.parsearPaginas("2,4-6"))
         assertEquals(listOf(1, 3), PdfEngine.parsearPaginas("1; 3"))

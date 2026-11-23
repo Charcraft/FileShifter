@@ -70,6 +70,7 @@ import com.example.fileshifter.ui.theme.AmberText
 import com.example.fileshifter.ui.theme.Background
 import com.example.fileshifter.ui.theme.Border
 import com.example.fileshifter.ui.theme.Primary
+import com.example.fileshifter.ui.theme.PrimaryDark
 import com.example.fileshifter.ui.theme.PrimaryLight
 import com.example.fileshifter.ui.theme.SurfaceMuted
 import com.example.fileshifter.ui.theme.TextMuted
@@ -123,7 +124,7 @@ fun EditPickerScreen(navController: NavController) {
                                 modifier = Modifier.weight(1f)
                             )
                             TextButton(onClick = { selector.launch("application/pdf") }) {
-                                Text("+ Añadir PDF", color = Primary)
+                                Text("+ Añadir PDF", color = PrimaryDark)
                             }
                         }
                         Spacer(Modifier.height(6.dp))

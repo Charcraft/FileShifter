@@ -55,6 +55,7 @@ import com.example.fileshifter.ui.theme.AmberText
 import com.example.fileshifter.ui.theme.Background
 import com.example.fileshifter.ui.theme.Border
 import com.example.fileshifter.ui.theme.Primary
+import com.example.fileshifter.ui.theme.PrimaryDark
 import com.example.fileshifter.ui.theme.TextMuted
 import com.example.fileshifter.ui.theme.TextPrimary
 import com.example.fileshifter.ui.theme.TextSecondary
@@ -115,7 +116,7 @@ fun CorrectorScreen(navController: NavController) {
                                     teclado?.hide()
                                     vm.revisar()
                                 }, enabled = estado.texto.isNotBlank() && !estado.revisando) {
-                                    Text(if (estado.revisando) "Revisando…" else "Revisar", color = Primary)
+                                    Text(if (estado.revisando) "Revisando…" else "Revisar", color = PrimaryDark)
                                 }
                                 TextButton(
                                     onClick = {
@@ -124,7 +125,7 @@ fun CorrectorScreen(navController: NavController) {
                                     },
                                     enabled = estado.texto.isNotBlank()
                                 ) {
-                                    Text("Copiar texto", color = Primary)
+                                    Text("Copiar texto", color = PrimaryDark)
                                 }
                             }
                         }
@@ -195,7 +196,7 @@ fun CorrectorScreen(navController: NavController) {
                                             )
                                         }
                                         TextButton(onClick = { vm.aplicarUna(sugerencia) }) {
-                                            Text("Corregir", color = Primary)
+                                            Text("Corregir", color = PrimaryDark)
                                         }
                                     }
                                     if (indice < estado.sugerencias.lastIndex) {

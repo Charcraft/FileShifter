@@ -48,6 +48,7 @@ import com.example.fileshifter.presentation.settings.SettingsViewModel
 import com.example.fileshifter.ui.theme.Background
 import com.example.fileshifter.ui.theme.Border
 import com.example.fileshifter.ui.theme.Primary
+import com.example.fileshifter.ui.theme.PrimaryDark
 import com.example.fileshifter.ui.theme.PrimaryLight
 import com.example.fileshifter.ui.theme.TextMuted
 import com.example.fileshifter.ui.theme.TextPrimary
@@ -93,7 +94,7 @@ fun ConvertScreen(navController: NavController) {
                                 modifier = Modifier.weight(1f)
                             )
                             TextButton(onClick = { selector.launch("*/*") }) {
-                                Text("+ Añadir archivo", color = Primary)
+                                Text("+ Añadir archivo", color = PrimaryDark)
                             }
                         }
 
@@ -153,7 +154,7 @@ fun ConvertScreen(navController: NavController) {
                                             formato.etiqueta,
                                             modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
                                             style = MaterialTheme.typography.titleMedium,
-                                            color = if (activo) Primary else TextSecondary,
+                                            color = if (activo) PrimaryDark else TextSecondary,
                                             fontWeight = FontWeight.SemiBold
                                         )
                                     }

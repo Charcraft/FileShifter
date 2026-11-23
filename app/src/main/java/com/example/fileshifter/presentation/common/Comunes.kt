@@ -75,6 +75,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Brush
@@ -560,10 +562,13 @@ fun CampoTexto(
     val enfocado by interaccion.collectIsFocusedAsState()
     val luz by animateFloatAsState(if (enfocado) 1f else 0f, tween(220), label = "foco")
     val forma = RoundedCornerShape(16.dp)
+    val foco = remember { FocusRequester() }
     Column(
         modifier
             .fillMaxWidth()
             .vidrio(forma, relleno = Color.White.copy(alpha = 0.74f), sombra = false)
+            // Tocar cualquier parte del recuadro (también la etiqueta) enfoca el campo.
+            .clickable(interactionSource = null, indication = null) { foco.requestFocus() }
             .drawWithContent {
                 drawContent()
                 if (luz > 0f) {
@@ -597,7 +602,7 @@ fun CampoTexto(
                 keyboardActions = keyboardActions,
                 interactionSource = interaccion,
                 cursorBrush = SolidColor(Primary),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth().focusRequester(foco)
             )
         }
     }

@@ -54,6 +54,7 @@ import com.example.fileshifter.presentation.common.rememberEntradaPadre
 import com.example.fileshifter.ui.theme.Background
 import com.example.fileshifter.ui.theme.Border
 import com.example.fileshifter.ui.theme.Primary
+import com.example.fileshifter.ui.theme.PrimaryDark
 import com.example.fileshifter.ui.theme.PrimaryLight
 import com.example.fileshifter.ui.theme.Surface
 import com.example.fileshifter.ui.theme.SurfaceMuted
@@ -150,7 +151,7 @@ private fun MiniPlantilla(
             Text(
                 plantilla.etiqueta,
                 style = MaterialTheme.typography.titleSmall,
-                color = if (seleccionada) Primary else TextPrimary,
+                color = if (seleccionada) PrimaryDark else TextPrimary,
                 fontWeight = FontWeight.Bold
             )
             Text(
@@ -355,7 +356,7 @@ fun DeliveryStep3Screen(navController: NavController) {
                                 Text(
                                     "A4",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = Primary,
+                                    color = PrimaryDark,
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                                 )
@@ -429,7 +430,7 @@ private fun PosicionesLogo(
                 Text(
                     posicion.etiqueta,
                     style = MaterialTheme.typography.labelLarge,
-                    color = if (activa) Primary else if (puedeElegir) TextSecondary else TextMuted,
+                    color = if (activa) PrimaryDark else if (puedeElegir) TextSecondary else TextMuted,
                     modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp)
                 )
             }

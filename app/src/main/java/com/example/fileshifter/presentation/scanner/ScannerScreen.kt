@@ -101,6 +101,7 @@ import com.example.fileshifter.ui.theme.Background
 import com.example.fileshifter.ui.theme.CameraBar
 import com.example.fileshifter.ui.theme.CameraDark
 import com.example.fileshifter.ui.theme.Primary
+import com.example.fileshifter.ui.theme.PrimaryDark
 import com.example.fileshifter.ui.theme.TextMuted
 import com.example.fileshifter.ui.theme.TextPrimary
 import com.example.fileshifter.ui.theme.TextSecondary
@@ -1014,11 +1015,11 @@ private fun RevisarEscaneo(
                                     navController.navigate(Screen.Corrector.route)
                                 },
                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)
-                            ) { Text("Corregir texto", color = Primary) }
+                            ) { Text("Corregir texto", color = PrimaryDark) }
                             TextButton(
                                 onClick = onTextoPdf,
                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)
-                            ) { Text("PDF de texto", color = Primary) }
+                            ) { Text("PDF de texto", color = PrimaryDark) }
                         }
                     }
                 }
