@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import com.example.fileshifter.presentation.common.BarraAccion
 import com.example.fileshifter.presentation.common.BorradorTexto
 import com.example.fileshifter.presentation.common.BotonPrincipal
 import com.example.fileshifter.presentation.common.BotonSecundario
@@ -54,6 +55,7 @@ import com.example.fileshifter.ui.theme.AmberText
 import com.example.fileshifter.ui.theme.Background
 import com.example.fileshifter.ui.theme.Border
 import com.example.fileshifter.ui.theme.Primary
+import com.example.fileshifter.ui.theme.PrimaryDark
 import com.example.fileshifter.ui.theme.TextMuted
 import com.example.fileshifter.ui.theme.TextPrimary
 import com.example.fileshifter.ui.theme.TextSecondary
@@ -113,8 +115,8 @@ fun CorrectorScreen(navController: NavController) {
                                 TextButton(onClick = {
                                     teclado?.hide()
                                     vm.revisar()
-                                }, enabled = estado.texto.isNotBlank()) {
-                                    Text("Revisar", color = Primary)
+                                }, enabled = estado.texto.isNotBlank() && !estado.revisando) {
+                                    Text(if (estado.revisando) "Revisando…" else "Revisar", color = PrimaryDark)
                                 }
                                 TextButton(
                                     onClick = {
@@ -123,7 +125,7 @@ fun CorrectorScreen(navController: NavController) {
                                     },
                                     enabled = estado.texto.isNotBlank()
                                 ) {
-                                    Text("Copiar texto", color = Primary)
+                                    Text("Copiar texto", color = PrimaryDark)
                                 }
                             }
                         }
@@ -194,7 +196,7 @@ fun CorrectorScreen(navController: NavController) {
                                             )
                                         }
                                         TextButton(onClick = { vm.aplicarUna(sugerencia) }) {
-                                            Text("Corregir", color = Primary)
+                                            Text("Corregir", color = PrimaryDark)
                                         }
                                     }
                                     if (indice < estado.sugerencias.lastIndex) {
@@ -208,7 +210,7 @@ fun CorrectorScreen(navController: NavController) {
                 }
             }
 
-            Surface(color = Background) {
+            BarraAccion {
                 Row(
                     modifier = Modifier
                         .navigationBarsPadding()

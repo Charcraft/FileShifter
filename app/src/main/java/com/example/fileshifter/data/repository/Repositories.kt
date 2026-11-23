@@ -1,9 +1,7 @@
 package com.example.fileshifter.data.repository
 
-import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
-import android.provider.MediaStore
 import com.example.fileshifter.data.local.HistorialDao
 import com.example.fileshifter.data.local.HistorialEntity
 import com.example.fileshifter.data.model.ArchivoSeleccionado
@@ -18,8 +16,10 @@ import com.example.fileshifter.data.model.ResultadoConversion
 import com.example.fileshifter.data.model.Semaforo
 import com.example.fileshifter.data.model.TipoDocumento
 import com.example.fileshifter.data.model.TipoEdicion
+import com.example.fileshifter.data.model.formatearTamano
 import com.example.fileshifter.data.source.Archivos
 import com.example.fileshifter.data.source.CacheVisor
+import com.example.fileshifter.data.source.ErrorPdf
 import com.example.fileshifter.data.source.GeneradorCodigos
 import com.example.fileshifter.data.source.OfficeTextExtractor
 import com.example.fileshifter.data.source.OfficeWriter
@@ -32,6 +32,21 @@ import java.security.MessageDigest
 
 private fun avisoDocumentos(publicado: Boolean): String =
     if (publicado) " También quedó en Documentos/FileShifter." else ""
+
+/**
+ * Convierte cualquier error en un mensaje que se puede mostrar al usuario. Los
+ * errores propios (ErrorPdf, require, error) ya traen un texto claro; los demás
+ * son fallos internos y no se muestran crudos.
+ */
+internal fun mensajeDe(error: Throwable): String = when (error) {
+    is ErrorPdf -> error.message.orEmpty()
+    is OutOfMemoryError -> "No hay memoria suficiente para este archivo. Prueba con uno más pequeño."
+    is SecurityException -> "No hay permiso para leer ese archivo. Vuelve a elegirlo."
+    is java.io.FileNotFoundException -> "El archivo ya no existe o se movió."
+    is IllegalArgumentException, is IllegalStateException ->
+        error.message?.takeIf { it.isNotBlank() } ?: "No se pudo completar la operación."
+    else -> "Ocurrió un problema inesperado al procesar el archivo."
+}
 
 class HistorialRepository(private val dao: HistorialDao) {
     val historial: Flow<List<HistorialEntity>> = dao.observarTodo()
@@ -57,6 +72,10 @@ class HistorialRepository(private val dao: HistorialDao) {
         )
     }
 
+    fun recientes(cantidad: Int): Flow<List<HistorialEntity>> = dao.observarRecientes(cantidad)
+
+    suspend fun todos(): List<HistorialEntity> = withContext(Dispatchers.IO) { dao.todos() }
+
     suspend fun eliminar(id: Long) = withContext(Dispatchers.IO) { dao.eliminar(id) }
 
     suspend fun actualizarNombre(id: Long, nombre: String, ruta: String, publica: String?) =
@@ -80,6 +99,15 @@ interface DocumentoRepository {
 
     /** Cambia el nombre del archivo (copia privada, copia publica y registro). */
     suspend fun renombrar(registro: HistorialEntity, nuevoNombre: String): ResultadoConversion
+
+    /**
+     * Quita el registro y borra la copia privada. Si [borrarPublica] es true,
+     * también se borra la copia de Documentos/FileShifter.
+     */
+    suspend fun eliminar(registro: HistorialEntity, borrarPublica: Boolean)
+
+    /** Vacía el historial y la carpeta privada; las copias en Documentos se conservan. */
+    suspend fun eliminarTodo()
 }
 
 class DocumentoRepositoryImpl(
@@ -94,28 +122,27 @@ class DocumentoRepositoryImpl(
     override suspend fun imagenesAPdf(uris: List<String>, unir: Boolean, calidad: Int): ResultadoConversion =
         withContext(Dispatchers.IO) {
             runCatching {
-                val carpeta = Archivos.carpetaSalida(context)
-                val base = "Imagenes_${marcaTiempo()}"
                 val generados = PdfEngine.imagenesAPdf(
                     context = context,
                     uris = uris.map(Uri::parse),
                     unir = unir,
-                    carpeta = carpeta,
-                    base = base,
+                    carpeta = Archivos.carpetaSalida(context),
+                    base = "Imagenes_${marcaTiempo()}",
                     calidad = calidad
                 )
                 val publicado = registrarTodo(generados, "Imagen a PDF")
+                val omitidas = if (unir) 0 else uris.size - generados.size
                 ResultadoConversion(
                     exito = generados.isNotEmpty(),
-                    mensaje = if (generados.isEmpty()) {
-                        "No se pudo leer ninguna imagen."
-                    } else {
-                        "${generados.size} archivo(s) creado(s).${avisoDocumentos(publicado)}"
+                    mensaje = when {
+                        generados.isEmpty() -> "No se pudo leer ninguna imagen."
+                        omitidas > 0 -> "${generados.size} archivo(s) creado(s); $omitidas imagen(es) no se pudieron leer.${avisoDocumentos(publicado)}"
+                        else -> "${generados.size} archivo(s) creado(s).${avisoDocumentos(publicado)}"
                     },
                     archivos = generados.map { it.absolutePath }
                 )
             }.getOrElse { error ->
-                ResultadoConversion(false, "Error al convertir: ${error.message}")
+                ResultadoConversion(false, "Error al convertir: ${mensajeDe(error)}")
             }
         }
 
@@ -123,59 +150,67 @@ class DocumentoRepositoryImpl(
         archivos: List<ArchivoSeleccionado>,
         objetivo: FormatoSalida
     ): ResultadoConversion = withContext(Dispatchers.IO) {
-        runCatching {
-            val carpeta = Archivos.carpetaSalida(context)
-            val generados = mutableListOf<File>()
-            archivos.forEach { archivo ->
+        val carpeta = Archivos.carpetaSalida(context)
+        val generados = mutableListOf<File>()
+        val fallos = mutableListOf<String>()
+
+        // Cada archivo se convierte por separado: si uno falla, los demás siguen.
+        archivos.forEach { archivo ->
+            runCatching {
                 val uri = Uri.parse(archivo.uri)
                 val base = Archivos.limpiarNombre(archivo.nombre)
                 when (objetivo) {
                     FormatoSalida.PDF -> when (archivo.tipo) {
-                        TipoDocumento.IMAGEN -> {
-                            generados += PdfEngine.imagenesAPdf(
-                                context, listOf(uri), false, carpeta, base, 2
-                            )
-                        }
-                        TipoDocumento.PDF -> Unit
-                        TipoDocumento.DESCONOCIDO -> Unit
-                        else -> {
-                            val texto = textoDeOrigen(context, uri, archivo)
-                            generados += PdfEngine.textoAPdf(
-                                texto = texto,
+                        TipoDocumento.IMAGEN ->
+                            PdfEngine.imagenesAPdf(context, listOf(uri), false, carpeta, base, 2)
+                                .ifEmpty { error("No se pudo leer la imagen") }
+                        TipoDocumento.PDF -> error("Ya es un PDF")
+                        TipoDocumento.DESCONOCIDO -> error("Formato no compatible")
+                        else -> listOf(
+                            PdfEngine.textoAPdf(
+                                texto = textoDeOrigen(uri, archivo),
                                 titulo = archivo.nombre,
-                                salida = File(carpeta, "$base.pdf")
+                                salida = Archivos.libre(File(carpeta, "$base.pdf"))
                             )
-                        }
+                        )
                     }
 
                     FormatoSalida.TXT -> {
-                        val texto = textoDeOrigen(context, uri, archivo)
-                        val salida = File(carpeta, "$base.txt")
-                        salida.writeText(texto)
-                        generados += salida
+                        val salida = Archivos.libre(File(carpeta, "$base.txt"))
+                        salida.writeText(textoDeOrigen(uri, archivo), Charsets.UTF_8)
+                        listOf(salida)
                     }
 
                     FormatoSalida.DOCX -> {
-                        val texto = textoDeOrigen(context, uri, archivo)
-                        val salida = File(carpeta, "$base.docx")
-                        OfficeWriter.docxDesdeTexto(texto, archivo.nombre, salida)
-                        generados += salida
+                        val salida = Archivos.libre(File(carpeta, "$base.docx"))
+                        OfficeWriter.docxDesdeTexto(textoDeOrigen(uri, archivo), archivo.nombre, salida)
+                        listOf(salida)
                     }
                 }
+            }.onSuccess { archivosNuevos ->
+                generados += archivosNuevos
+            }.onFailure { error ->
+                fallos += "${archivo.nombre}: ${mensajeDe(error)}"
             }
-            val publicado = registrarTodo(generados, "Convertir")
-            if (generados.isEmpty()) {
-                ResultadoConversion(false, "No se generó ningún archivo. Revisa el formato de origen.")
-            } else {
-                val extra = if (publicado) " También quedó en Documentos/FileShifter." else ""
-                ResultadoConversion(
-                    true,
-                    "${generados.size} archivo(s) convertido(s) a ${objetivo.etiqueta}.$extra",
-                    generados.map { it.absolutePath }
-                )
-            }
-        }.getOrElse { error ->
-            ResultadoConversion(false, "Error al convertir: ${error.message}")
+        }
+
+        val publicado = registrarTodo(generados, "Convertir")
+        when {
+            generados.isEmpty() -> ResultadoConversion(
+                false,
+                if (fallos.size == 1) fallos.first() else "No se generó ningún archivo.\n" + fallos.joinToString("\n")
+            )
+            fallos.isEmpty() -> ResultadoConversion(
+                true,
+                "${generados.size} archivo(s) convertido(s) a ${objetivo.etiqueta}.${avisoDocumentos(publicado)}",
+                generados.map { it.absolutePath }
+            )
+            else -> ResultadoConversion(
+                true,
+                "${generados.size} convertido(s) a ${objetivo.etiqueta}; ${fallos.size} con problemas:\n" +
+                    fallos.joinToString("\n"),
+                generados.map { it.absolutePath }
+            )
         }
     }
 
@@ -191,35 +226,44 @@ class DocumentoRepositoryImpl(
             } else {
                 require(uris.size == 1) { "Esta edición trabaja con un solo PDF" }
             }
-            val carpeta = Archivos.carpetaSalida(context)
-            val base = "Edicion_${marcaTiempo()}"
             val generados = PdfEngine.editar(
                 context = context,
                 tipo = tipo,
                 uris = uris.map(Uri::parse),
                 opciones = opciones,
-                carpeta = carpeta,
-                base = base
+                carpeta = Archivos.carpetaSalida(context),
+                base = "Edicion_${marcaTiempo()}"
             )
-            val publicado = registrarTodo(generados, tipo.etiqueta)
-            val mensaje = if (tipo == TipoEdicion.COMPRIMIR && generados.isNotEmpty()) {
-                val original = Archivos.describir(context, Uri.parse(uris.first())).tamanoBytes
-                val comprimido = generados.first().length()
-                val ahorro = if (original > 0) {
-                    ((original - comprimido) * 100.0 / original).toInt().coerceAtLeast(0)
-                } else 0
-                "PDF comprimido: ${com.example.fileshifter.data.model.formatearTamano(original)} → " +
-                    "${com.example.fileshifter.data.model.formatearTamano(comprimido)} ($ahorro% menos)."
-            } else {
-                "${generados.size} archivo(s) generado(s): ${tipo.etiqueta}.${avisoDocumentos(publicado)}"
+
+            if (tipo == TipoEdicion.COMPRIMIR) {
+                val original = Archivos.tamanoDe(context, Uri.parse(uris.first()))
+                val salida = generados.first()
+                val comprimido = salida.length()
+                if (original > 0 && comprimido >= original * 0.97) {
+                    // No se registra una copia que no ahorra nada.
+                    salida.delete()
+                    return@runCatching ResultadoConversion(
+                        false,
+                        "Este PDF ya está optimizado (${formatearTamano(original)}): no se pudo reducir más."
+                    )
+                }
+                val publicado = registrarTodo(generados, tipo.etiqueta)
+                val ahorro = ((original - comprimido) * 100.0 / original.coerceAtLeast(1)).toInt()
+                return@runCatching ResultadoConversion(
+                    true,
+                    "PDF comprimido: ${formatearTamano(original)} → ${formatearTamano(comprimido)} ($ahorro% menos).${avisoDocumentos(publicado)}",
+                    generados.map { it.absolutePath }
+                )
             }
+
+            val publicado = registrarTodo(generados, tipo.etiqueta)
             ResultadoConversion(
                 true,
-                mensaje,
+                "${generados.size} archivo(s) generado(s): ${tipo.etiqueta}.${avisoDocumentos(publicado)}",
                 generados.map { it.absolutePath }
             )
         }.getOrElse { error ->
-            ResultadoConversion(false, "No se pudo editar: ${error.message}")
+            ResultadoConversion(false, "No se pudo editar: ${mensajeDe(error)}")
         }
     }
 
@@ -229,7 +273,8 @@ class DocumentoRepositoryImpl(
     ): ResultadoConversion = withContext(Dispatchers.IO) {
         runCatching {
             val carpeta = Archivos.carpetaSalida(context)
-            val salida = File(carpeta, "Entrega_${marcaTiempo()}.pdf")
+            val base = Archivos.limpiarNombre("Portada ${datos.titulo}".take(60))
+            val salida = Archivos.libre(File(carpeta, "${base}_${marcaTiempo()}.pdf"))
             PdfEngine.portadaEntrega(
                 context = context,
                 nombrePlantilla = plantilla.name,
@@ -239,7 +284,7 @@ class DocumentoRepositoryImpl(
             val publicado = registrarTodo(listOf(salida), "Modo Entrega")
             ResultadoConversion(true, "Portada generada: ${salida.name}.${avisoDocumentos(publicado)}", listOf(salida.absolutePath))
         }.getOrElse { error ->
-            ResultadoConversion(false, "No se pudo generar la portada: ${error.message}")
+            ResultadoConversion(false, "No se pudo generar la portada: ${mensajeDe(error)}")
         }
     }
 
@@ -247,15 +292,19 @@ class DocumentoRepositoryImpl(
         withContext(Dispatchers.IO) {
             val uri = Uri.parse(archivo.uri)
             val hash = calcularHash(uri)
+            var problema: String? = null
             val info: InfoPdf = runCatching { PdfEngine.info(context, uri) }
-                .getOrElse { InfoPdf(0, 0f, 0f) }
+                .getOrElse { error ->
+                    problema = mensajeDe(error)
+                    InfoPdf(0, 0f, 0f)
+                }
 
             val chequeos = listOf(
-                Chequeo("PDF legible", info.paginas > 0, "${info.paginas} página(s)"),
+                Chequeo("PDF legible", info.paginas > 0, problema ?: "${info.paginas} página(s)"),
                 Chequeo(
                     "Tamaño",
                     archivo.tamanoBytes <= 25L * 1024L * 1024L,
-                    "${com.example.fileshifter.data.model.formatearTamano(archivo.tamanoBytes)} (límite 25 MB)"
+                    "${formatearTamano(archivo.tamanoBytes)} (límite 25 MB)"
                 ),
                 Chequeo("Número de páginas", info.paginas in 1..500, "${info.paginas} de 500 máximo"),
                 Chequeo(
@@ -282,33 +331,24 @@ class DocumentoRepositoryImpl(
         }
 
     override suspend fun textoDe(archivo: ArchivoSeleccionado): String =
-        withContext(Dispatchers.IO) {
-            val uri = Uri.parse(archivo.uri)
-            when (archivo.tipo) {
-                TipoDocumento.PDF -> PdfEngine.pdfATexto(context, uri)
-                TipoDocumento.DOCX, TipoDocumento.XLSX, TipoDocumento.PPTX ->
-                    OfficeTextExtractor.extraer(context, uri, archivo.nombre)
-                TipoDocumento.HTML ->
-                    OfficeTextExtractor.htmlATexto(Archivos.leerTexto(context, uri))
-                else -> Archivos.leerTexto(context, uri)
-            }
-        }
+        withContext(Dispatchers.IO) { textoDeOrigen(Uri.parse(archivo.uri), archivo, exigirTexto = false) }
 
     override suspend fun copiarTemporal(uri: String, nombre: String): File =
         withContext(Dispatchers.IO) {
             Archivos.temporal(context, Uri.parse(uri), nombre)
         }
 
-    override suspend fun textoAPdf(texto: String, titulo: String): ResultadoConversion =        withContext(Dispatchers.IO) {
+    override suspend fun textoAPdf(texto: String, titulo: String): ResultadoConversion =
+        withContext(Dispatchers.IO) {
             runCatching {
                 if (texto.isBlank()) error("No hay texto para convertir")
                 val carpeta = Archivos.carpetaSalida(context)
-                val salida = File(carpeta, "${Archivos.limpiarNombre(titulo)}_${marcaTiempo()}.pdf")
+                val salida = Archivos.libre(File(carpeta, "${Archivos.limpiarNombre(titulo)}_${marcaTiempo()}.pdf"))
                 PdfEngine.textoAPdf(texto, titulo, salida)
                 val publicado = registrarTodo(listOf(salida), "Texto a PDF")
                 ResultadoConversion(true, "PDF generado: ${salida.name}.${avisoDocumentos(publicado)}", listOf(salida.absolutePath))
             }.getOrElse { error ->
-                ResultadoConversion(false, "No se pudo generar el PDF: ${error.message}")
+                ResultadoConversion(false, "No se pudo generar el PDF: ${mensajeDe(error)}")
             }
         }
 
@@ -317,7 +357,7 @@ class DocumentoRepositoryImpl(
             runCatching {
                 require(rutas.isNotEmpty()) { "No hay páginas escaneadas" }
                 val carpeta = Archivos.carpetaSalida(context)
-                val salida = File(carpeta, "Escaneo_${marcaTiempo()}.pdf")
+                val salida = Archivos.libre(File(carpeta, "Escaneo_${marcaTiempo()}.pdf"))
                 PdfEngine.paginasEscaneadasAPdf(rutas, salida)
                 val publicado = registrarTodo(listOf(salida), "Escanear documento")
                 ResultadoConversion(
@@ -326,7 +366,7 @@ class DocumentoRepositoryImpl(
                     listOf(salida.absolutePath)
                 )
             }.getOrElse { error ->
-                ResultadoConversion(false, "No se pudo crear el PDF: ${error.message}")
+                ResultadoConversion(false, "No se pudo crear el PDF: ${mensajeDe(error)}")
             }
         }
 
@@ -334,8 +374,11 @@ class DocumentoRepositoryImpl(
         withContext(Dispatchers.IO) {
             val mapa = if (esQr) GeneradorCodigos.qr(texto) else GeneradorCodigos.barras(texto)
             val salida = Archivos.nombreUnico(context, "Codigo_${marcaTiempo()}", "png")
-            salida.outputStream().use { mapa.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
-            mapa.recycle()
+            try {
+                salida.outputStream().use { mapa.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+            } finally {
+                mapa.recycle()
+            }
             val copia = Archivos.publicarEnDocumentos(context, salida)
             historial.registrar(
                 nombre = salida.name,
@@ -359,7 +402,7 @@ class DocumentoRepositoryImpl(
             var rutaFinal = registro.ruta
             val origen = File(registro.ruta)
             if (origen.exists()) {
-                val destino = archivoLibre(File(origen.parentFile, limpio))
+                val destino = Archivos.libre(File(origen.parentFile, limpio))
                 if (!origen.renameTo(destino)) {
                     origen.copyTo(destino, overwrite = false)
                     origen.delete()
@@ -371,45 +414,61 @@ class DocumentoRepositoryImpl(
             // Si hubo que añadir sufijo, se guarda el nombre real del archivo.
             val nombreFinal = File(rutaFinal).name.ifBlank { limpio }
 
-            // La copia publica se vuelve a publicar con el nombre nuevo y se borra la anterior.
+            // La copia pública se renombra en su sitio; si la app ya no es su dueña
+            // (por ejemplo tras reinstalar), se publica una copia nueva.
             var publicaFinal = registro.publica
-            Archivos.publicarEnDocumentos(context, File(rutaFinal))?.let { copia ->
-                registro.publica?.let { anterior ->
-                    runCatching { context.contentResolver.delete(Uri.parse(anterior), null, null) }
+            val renombrada = registro.publica?.let { Archivos.renombrarPublicado(context, it, nombreFinal) } ?: false
+            if (!renombrada && File(rutaFinal).exists()) {
+                Archivos.publicarEnDocumentos(context, File(rutaFinal))?.let { copia ->
+                    registro.publica?.let { anterior -> Archivos.borrarPublicado(context, anterior) }
+                    publicaFinal = copia.uri
                 }
-                publicaFinal = copia.uri
             }
 
             historial.actualizarNombre(registro.id, nombreFinal, rutaFinal, publicaFinal)
             ResultadoConversion(true, "Listo, ahora se llama $nombreFinal", listOf(rutaFinal))
         }.getOrElse { error ->
-            ResultadoConversion(false, "No se pudo cambiar el nombre: ${error.message}")
+            ResultadoConversion(false, "No se pudo cambiar el nombre: ${mensajeDe(error)}")
         }
     }
 
-    /** Quita caracteres no permitidos y conserva la extension original. */
+    override suspend fun eliminar(registro: HistorialEntity, borrarPublica: Boolean) =
+        withContext(Dispatchers.IO) {
+            val archivo = File(registro.ruta)
+            // Solo se borran archivos de la carpeta propia de la app.
+            if (dentroDeSalida(archivo)) {
+                CacheVisor.borrarMiniatura(context, archivo)
+                archivo.delete()
+            }
+            if (borrarPublica) registro.publica?.let { Archivos.borrarPublicado(context, it) }
+            historial.eliminar(registro.id)
+        }
+
+    override suspend fun eliminarTodo() = withContext(Dispatchers.IO) {
+        historial.todos().forEach { registro ->
+            val archivo = File(registro.ruta)
+            if (dentroDeSalida(archivo)) archivo.delete()
+        }
+        historial.limpiar()
+        CacheVisor.vaciar(context)
+    }
+
+    private fun dentroDeSalida(archivo: File): Boolean = runCatching {
+        archivo.canonicalPath.startsWith(Archivos.carpetaSalida(context).canonicalPath + File.separator)
+    }.getOrDefault(false)
+
+    /**
+     * Quita caracteres no permitidos y conserva la extensión original: "mi.tarea"
+     * se vuelve "mi.tarea.pdf"; si el usuario ya escribió ".pdf" no se duplica.
+     */
     private fun nombreLimpio(nuevo: String, anterior: String): String {
-        val base = nuevo.trim().replace(Regex("[\\\\/:*?\"<>|]"), "").trim()
+        val base = nuevo.trim().replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "").trim().trimEnd('.').take(120)
         if (base.isEmpty()) return ""
         val extension = anterior.substringAfterLast('.', "")
         return when {
-            base.contains('.') -> base
-            extension.isNotEmpty() -> "$base.$extension"
-            else -> base
-        }
-    }
-
-    /** Si el nombre ya existe, agrega _1, _2... para no sobrescribir nada. */
-    private fun archivoLibre(deseado: File): File {
-        if (!deseado.exists()) return deseado
-        val base = deseado.nameWithoutExtension
-        val extension = deseado.extension
-        var contador = 1
-        while (true) {
-            val sufijo = if (extension.isEmpty()) "" else ".$extension"
-            val candidato = File(deseado.parentFile, "${base}_$contador$sufijo")
-            if (!candidato.exists()) return candidato
-            contador++
+            extension.isEmpty() -> base
+            base.endsWith(".$extension", ignoreCase = true) -> base.dropLast(extension.length + 1) + ".$extension"
+            else -> "$base.$extension"
         }
     }
 
@@ -430,11 +489,7 @@ class DocumentoRepositoryImpl(
         return publicado
     }
 
-    private fun textoDeOrigen(
-        context: Context,
-        uri: Uri,
-        archivo: ArchivoSeleccionado
-    ): String {
+    private fun textoDeOrigen(uri: Uri, archivo: ArchivoSeleccionado, exigirTexto: Boolean = true): String {
         val texto = when (archivo.tipo) {
             TipoDocumento.PDF -> PdfEngine.pdfATexto(context, uri)
             TipoDocumento.DOCX, TipoDocumento.XLSX, TipoDocumento.PPTX ->
@@ -447,24 +502,29 @@ class DocumentoRepositoryImpl(
                 error("Formato no compatible")
             else -> Archivos.leerTexto(context, uri)
         }
-        if (texto.isBlank()) error("No se encontró texto en ${archivo.nombre}")
+        if (exigirTexto && texto.isBlank()) {
+            if (archivo.tipo == TipoDocumento.PDF) {
+                error("El PDF no tiene texto seleccionable (parece escaneado). Usa Escáner para reconocer el texto.")
+            }
+            error("No se encontró texto en ${archivo.nombre}")
+        }
         return texto
     }
 
     private fun calcularHash(uri: Uri): String {
         val digest = MessageDigest.getInstance("SHA-256")
-        context.contentResolver.openInputStream(uri)?.use { entrada ->
-            val buffer = ByteArray(8192)
-            var leidos = entrada.read(buffer)
-            while (leidos > 0) {
+        val entrada = context.contentResolver.openInputStream(uri) ?: throw ErrorPdf("No se pudo leer el archivo.")
+        entrada.use {
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val leidos = it.read(buffer)
+                if (leidos < 0) break
                 digest.update(buffer, 0, leidos)
-                leidos = entrada.read(buffer)
             }
         }
-        return digest.digest().joinToString("") { "%02x".format(it) }
+        return digest.digest().joinToString("") { "%02x".format(java.util.Locale.ROOT, it) }
     }
 
     private fun marcaTiempo(): String =
-        java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.getDefault())
-            .format(java.util.Date())
+        java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(java.util.Date())
 }

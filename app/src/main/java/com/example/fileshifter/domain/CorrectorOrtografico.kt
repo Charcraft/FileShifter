@@ -8,6 +8,12 @@ data class Sugerencia(
     val motivo: String
 )
 
+/**
+ * Corrector offline basado en reglas. Prefiere callar antes que marcar una
+ * palabra correcta: solo sugiere tildes en palabras que NO existen sin tilde
+ * (por eso no están "practica", "publico", "numero" o "ultimo", que también son
+ * formas verbales válidas).
+ */
 object CorrectorOrtografico {
     private val acentos = mapOf(
         "aqui" to "aquí",
@@ -29,18 +35,32 @@ object CorrectorOrtografico {
         "caracter" to "carácter",
         "examenes" to "exámenes",
         "imagenes" to "imágenes",
-        "paginas" to "páginas",
-        "matricula" to "matrícula",
-        "practica" to "práctica",
         "tecnica" to "técnica",
+        "tecnico" to "técnico",
         "logica" to "lógica",
-        "publico" to "público",
-        "numero" to "número",
-        "proximo" to "próximo",
-        "ultimo" to "último",
-        "ingles" to "inglés",
+        "matematicas" to "matemáticas",
+        "telefono" to "teléfono",
+        "ultimamente" to "últimamente",
+        "rapido" to "rápido",
+        "rapidamente" to "rápidamente",
+        "basicamente" to "básicamente",
+        "practicamente" to "prácticamente",
+        "metodo" to "método",
+        "analisis" to "análisis",
+        "pais" to "país",
+        "paises" to "países",
+        "dia" to "día",
+        "dias" to "días",
+        "todavia" to "todavía",
         "espanol" to "español",
         "diseno" to "diseño",
+        "senor" to "señor",
+        "senora" to "señora",
+        "nino" to "niño",
+        "ninos" to "niños",
+        "manana" to "mañana",
+        "pequeno" to "pequeño",
+        "pequena" to "pequeña",
         "informacion" to "información",
         "aplicacion" to "aplicación"
     )
@@ -56,60 +76,82 @@ object CorrectorOrtografico {
         "andastes" to "anduviste",
         "esplicar" to "explicar",
         "esplicacion" to "explicación",
-        "escoger" to "escoger",
         "dijieron" to "dijeron",
         "trajieron" to "trajeron",
-        "conducido" to "conducido",
         "preveyó" to "previó",
-        "renocido" to "reconocido"
+        "renocido" to "reconocido",
+        "nadien" to "nadie",
+        "ojala" to "ojalá",
+        "dijeistes" to "dijiste",
+        "enserio" to "en serio",
+        "osea" to "o sea",
+        "porfavor" to "por favor",
+        "atravez" to "a través",
+        "travez" to "través",
+
     )
 
+    /** Palabras en -sion/-cion que se escriben sin tilde solo en plural o no llevan. */
     private val excepciones = setOf(
         "decision", "vision", "mision", "television", "revision", "division", "sesion", "version"
     )
+
+    /** Abreviaturas tras las que no empieza una oración nueva. */
+    private val abreviaturas = setOf(
+        "etc", "pág", "pag", "núm", "num", "dr", "dra", "sr", "sra", "srta", "lic", "ing",
+        "prof", "art", "cap", "fig", "vol", "ed", "aprox", "tel", "av", "ej", "p", "pp", "no", "vs", "ud", "uds"
+    )
+
+    private val regexRepetida = Regex("\\b(\\p{L}+)(\\s+)(\\1)\\b", RegexOption.IGNORE_CASE)
+    private val regexPalabra = Regex("\\p{L}+")
+
+    /** Repeticiones válidas en español ("que que" no, pero "nos nos" a veces; se excluyen las comunes). */
+    private val repeticionesValidas = setOf("ja", "je", "ji", "jo", "bla", "no", "si", "sí", "muy", "poco", "tan")
 
     fun revisar(texto: String): List<Sugerencia> {
         if (texto.isBlank()) return emptyList()
         val sugerencias = mutableListOf<Sugerencia>()
 
-        Regex("\\b(\\p{L}+)(\\s+)(\\1)\\b", RegexOption.IGNORE_CASE).findAll(texto).forEach { match ->
+        regexRepetida.findAll(texto).forEach { match ->
+            val palabra = match.groups[1]!!.value
+            if (palabra.lowercase() in repeticionesValidas) return@forEach
+            val espacio = match.groups[2]!!
             val segunda = match.groups[3]!!
+            // Se borra el espacio previo junto con la palabra para no dejar "la  casa".
             sugerencias += Sugerencia(
-                inicio = segunda.range.first,
+                inicio = espacio.range.first,
                 fin = segunda.range.last + 1,
-                original = segunda.value,
+                original = texto.substring(espacio.range.first, segunda.range.last + 1),
                 correccion = "",
                 motivo = "Palabra repetida"
             )
         }
+        val rangosRepetidos = sugerencias.map { it.inicio until it.fin }
 
-        Regex("\\p{L}+").findAll(texto).forEach { match ->
+        regexPalabra.findAll(texto).forEach { match ->
             val palabra = match.value
+            if (rangosRepetidos.any { match.range.first in it }) return@forEach
             val minuscula = palabra.lowercase()
-            if (palabra.length <= 2) return@forEach
+            val inicioOracion = esInicioDeOracion(texto, match.range.first)
+            val capitalizar = inicioOracion && palabra.first().isLowerCase()
 
-            val correccion = errores[minuscula] ?: acentos[minuscula] ?: reglaTilde(minuscula)
-            if (correccion != null && minuscula != correccion.lowercase()) {
-                val ajustada = adaptarMayusculas(palabra, correccion)
-                if (ajustada != palabra) {
+            val ortografia = if (palabra.length > 2) {
+                errores[minuscula] ?: acentos[minuscula] ?: reglaTilde(minuscula)
+            } else null
+
+            if (ortografia != null && minuscula != ortografia.lowercase()) {
+                var corregida = adaptarMayusculas(palabra, ortografia)
+                if (capitalizar) corregida = corregida.replaceFirstChar { it.uppercase() }
+                if (corregida != palabra) {
                     sugerencias += Sugerencia(
                         inicio = match.range.first,
                         fin = match.range.last + 1,
                         original = palabra,
-                        correccion = ajustada,
-                        motivo = if (errores.containsKey(minuscula)) {
-                            "Error frecuente"
-                        } else {
-                            "Falta una tilde"
-                        }
+                        correccion = corregida,
+                        motivo = if (errores.containsKey(minuscula)) "Error frecuente" else "Falta una tilde"
                     )
                 }
-            }
-
-            val anterior = texto.take(match.range.first).trimEnd()
-            val inicioOracion = anterior.isEmpty() ||
-                anterior.endsWith('.') || anterior.endsWith('?') || anterior.endsWith('!')
-            if (inicioOracion && palabra.first().isLowerCase()) {
+            } else if (capitalizar) {
                 sugerencias += Sugerencia(
                     inicio = match.range.first,
                     fin = match.range.last + 1,
@@ -120,9 +162,30 @@ object CorrectorOrtografico {
             }
         }
 
-        return sugerencias
-            .distinctBy { it.inicio }
-            .sortedBy { it.inicio }
+        return sugerencias.sortedBy { it.inicio }
+    }
+
+    /**
+     * Mira hacia atrás desde [posicion] solo hasta el carácter significativo
+     * anterior (coste constante por palabra, no se copia el texto).
+     */
+    private fun esInicioDeOracion(texto: String, posicion: Int): Boolean {
+        var i = posicion - 1
+        while (i >= 0 && (texto[i].isWhitespace() || texto[i] in "¿¡\"'«(“")) i--
+        if (i < 0) return true
+        val c = texto[i]
+        if (c == '?' || c == '!') return true
+        if (c != '.') return false
+        // "..." no corta la oración de forma segura; "etc." o "Dr." tampoco.
+        if (i > 0 && texto[i - 1] == '.') return false
+        var j = i - 1
+        while (j >= 0 && texto[j].isLetter()) j--
+        val anterior = texto.substring(j + 1, i).lowercase()
+        if (anterior in abreviaturas) return false
+        // Una sola letra con punto ("J. Pérez") suele ser una inicial.
+        if (anterior.length == 1) return false
+        // Números como "3.5" no tienen letras; tampoco es inicio si sigue un dígito.
+        return !(i > 0 && texto[i - 1].isDigit() && posicion < texto.length && texto[posicion].isDigit())
     }
 
     private fun reglaTilde(palabra: String): String? {
@@ -130,25 +193,27 @@ object CorrectorOrtografico {
         return when {
             palabra.endsWith("cion") && palabra.length > 5 -> palabra.dropLast(4) + "ción"
             palabra.endsWith("sion") && palabra.length > 5 -> palabra.dropLast(4) + "sión"
-            palabra.endsWith("ciones") && palabra.length > 7 -> palabra.dropLast(6) + "ciones"
             else -> null
         }
     }
 
     private fun adaptarMayusculas(original: String, correccion: String): String = when {
-        original.all { it.isUpperCase() } -> correccion.uppercase()
+        original.length > 1 && original.all { it.isUpperCase() } -> correccion.uppercase()
         original.first().isUpperCase() -> correccion.replaceFirstChar { it.uppercase() }
         else -> correccion
     }
 
     fun aplicar(texto: String, sugerencias: List<Sugerencia>): String {
+        // De atrás hacia adelante para no mover los índices; se saltan las que se traslapan.
         val ordenadas = sugerencias.sortedByDescending { it.inicio }
-        var resultado = texto
+        val resultado = StringBuilder(texto)
+        var limite = Int.MAX_VALUE
         ordenadas.forEach { sugerencia ->
-            if (sugerencia.inicio >= 0 && sugerencia.fin <= resultado.length) {
-                resultado = resultado.replaceRange(sugerencia.inicio, sugerencia.fin, sugerencia.correccion)
+            if (sugerencia.inicio >= 0 && sugerencia.fin <= resultado.length && sugerencia.fin <= limite) {
+                resultado.replace(sugerencia.inicio, sugerencia.fin, sugerencia.correccion)
+                limite = sugerencia.inicio
             }
         }
-        return resultado
+        return resultado.toString()
     }
 }

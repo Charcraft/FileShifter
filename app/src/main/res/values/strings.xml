@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">FileShifter</string>
+    <string name="compartir_con">Convertir con FileShifter</string>
+    <string name="abrir_con">Editar con FileShifter</string>
 </resources>

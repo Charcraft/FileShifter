@@ -595,7 +595,9 @@ object PortadaLayoutBuilder {
                 '\t' -> salida.append(' ')
                 else -> when {
                     caracter == '\n' || caracter == '\r' -> salida.append(' ')
-                    caracter.code in 32..255 -> salida.append(caracter)
+                    // 127-159 son controles C1: Helvetica (WinAnsi) no los puede escribir.
+                    caracter.code in 32..126 || caracter.code in 160..255 -> salida.append(caracter)
+                    caracter == '€' -> salida.append(caracter)
                     else -> salida.append(' ')
                 }
             }

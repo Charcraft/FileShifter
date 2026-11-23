@@ -105,7 +105,7 @@ fun CamaraCaptura(
     }
 }
 
-@OptIn(ExperimentalGetImage::class)
+@androidx.annotation.OptIn(markerClass = [ExperimentalGetImage::class])
 @Composable
 fun CamaraCodigos(
     modifier: Modifier = Modifier,
@@ -167,7 +167,7 @@ fun CamaraCodigos(
  * Cámara del escáner: además del visor y la captura, analiza los fotogramas para
  * mostrar en vivo el contorno del documento detectado.
  */
-@OptIn(ExperimentalGetImage::class)
+@androidx.annotation.OptIn(markerClass = [ExperimentalGetImage::class])
 @Composable
 fun CamaraEscanner(
     modifier: Modifier = Modifier,

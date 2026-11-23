@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.Checkbox
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -33,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,6 +68,7 @@ import com.example.fileshifter.presentation.common.iconoDeArchivo
 import com.example.fileshifter.presentation.visor.VisorActivity
 import com.example.fileshifter.ui.theme.Border
 import com.example.fileshifter.ui.theme.Primary
+import com.example.fileshifter.ui.theme.PrimaryDark
 import com.example.fileshifter.ui.theme.PrimaryLight
 import com.example.fileshifter.ui.theme.TextMuted
 import com.example.fileshifter.ui.theme.TextPrimary
@@ -87,9 +91,13 @@ fun HistoryScreen(navController: NavController) {
     var filtro by remember { mutableStateOf("Todos") }
     var editando by remember { mutableStateOf<HistorialEntity?>(null) }
     var nombreNuevo by remember { mutableStateOf("") }
+    var borrando by remember { mutableStateOf<HistorialEntity?>(null) }
+    var busqueda by rememberSaveable { mutableStateOf("") }
 
+    val consulta = sinAcentos(busqueda.trim())
     val filtrados = historial.filter { item ->
-        when (filtro) {
+        (consulta.isEmpty() || sinAcentos(item.nombre).contains(consulta) ||
+            sinAcentos(item.operacion).contains(consulta)) && when (filtro) {
             "Todos" -> true
             "PDF" -> item.nombre.endsWith(".pdf", true)
             "IMG" -> item.nombre.matches(Regex(".*\\.(png|jpe?g|webp|heic|bmp)$", RegexOption.IGNORE_CASE))
@@ -112,7 +120,8 @@ fun HistoryScreen(navController: NavController) {
         },
         barraInferior = { BarraInferior(navController, Screen.History.route) }
     ) { padding ->
-        Column(Modifier.padding(padding).fillMaxSize()) {
+        // Solo el relleno superior va afuera: la lista pasa por debajo de la barra de pestañas.
+        Column(Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize()) {
             aviso?.let { mensaje ->
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -121,10 +130,22 @@ fun HistoryScreen(navController: NavController) {
                     Text(
                         mensaje,
                         style = MaterialTheme.typography.bodySmall,
-                        color = Primary,
+                        color = PrimaryDark,
                         modifier = Modifier.weight(1f)
                     )
                     TextButton(onClick = vm::descartarAviso) { Text("Cerrar", color = TextMuted) }
+                }
+            }
+            if (historial.size > 3) {
+                ContenidoResponsive {
+                    CampoTexto(
+                        valor = busqueda,
+                        onCambia = { busqueda = it },
+                        etiqueta = "Buscar en el historial",
+                        placeholder = "Nombre del archivo u operación",
+                        singleLine = true,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)
+                    )
                 }
             }
             LazyRow(
@@ -164,7 +185,9 @@ fun HistoryScreen(navController: NavController) {
                     Column(Modifier.padding(16.dp)) {
                         Tarjeta {
                             Text(
-                                if (historial.isEmpty()) {
+                                if (consulta.isNotEmpty()) {
+                                    "Nada coincide con «${busqueda.trim()}»."
+                                } else if (historial.isEmpty()) {
                                     "Todavía no hay archivos. Todo lo que generes se guarda en la carpeta FileShifter/."
                                 } else {
                                     "No hay archivos de este tipo."
@@ -176,12 +199,15 @@ fun HistoryScreen(navController: NavController) {
                     }
                 }
             } else {
-                LazyColumn(Modifier.fillMaxSize()) {
-                    item {
+                // Lista realmente perezosa: solo se dibujan (y cargan miniaturas de) las filas visibles.
+                LazyColumn(
+                    Modifier.fillMaxSize(),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = padding.calculateBottomPadding())
+                ) {
+                    itemsIndexed(filtrados, key = { _, item -> item.id }) { indice, item ->
                         ContenidoResponsive {
-                            Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                            Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
                                 Tarjeta(padding = 0.dp) {
-                                    filtrados.forEachIndexed { indice, item ->
                                         FilaHistorial(
                                             item = item,
                                             onVer = { VisorActivity.abrir(contexto, item.publica ?: item.ruta, item.nombre) },
@@ -192,12 +218,10 @@ fun HistoryScreen(navController: NavController) {
                                             onCompartir = {
                                                 if (File(item.ruta).exists()) compartirArchivo(contexto, item.ruta)
                                             },
-                                            onEliminar = { vm.eliminar(item.id) }
+                                            onEliminar = { borrando = item }
                                         )
-                                        if (indice < filtrados.lastIndex) HorizontalDivider(color = Border)
-                                    }
                                 }
-                                Spacer(Modifier.height(16.dp))
+                                if (indice == filtrados.lastIndex) Spacer(Modifier.height(16.dp))
                             }
                         }
                     }
@@ -242,10 +266,56 @@ fun HistoryScreen(navController: NavController) {
         )
     }
 
-    if (confirmarLimpiar) {        AlertDialog(
+    borrando?.let { item ->
+        var tambienPublica by remember(item.id) { mutableStateOf(false) }
+        AlertDialog(
+            onDismissRequest = { borrando = null },
+            title = { Text("Eliminar archivo") },
+            text = {
+                Column {
+                    Text(
+                        "Se quitará «${item.nombre}» del historial y de la carpeta interna de la app.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    if (item.publica != null) {
+                        Spacer(Modifier.height(8.dp))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { tambienPublica = !tambienPublica }
+                        ) {
+                            Checkbox(checked = tambienPublica, onCheckedChange = { tambienPublica = it })
+                            Text(
+                                "Borrar también la copia de Documentos/FileShifter",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.eliminar(item, tambienPublica)
+                    borrando = null
+                }) { Text("Eliminar", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { borrando = null }) { Text("Cancelar") }
+            }
+        )
+    }
+
+    if (confirmarLimpiar) {
+        AlertDialog(
             onDismissRequest = { confirmarLimpiar = false },
             title = { Text("Limpiar historial") },
-            text = { Text("Se quitarán los registros. Los archivos de la carpeta FileShifter/ no se borran.") },
+            text = {
+                Text(
+                    "Se quitarán todos los registros y la copia interna de cada archivo. " +
+                        "Las copias de Documentos/FileShifter se conservan."
+                )
+            },
             confirmButton = {
                 TextButton(onClick = {
                     vm.limpiar()
@@ -311,7 +381,7 @@ private fun FilaHistorial(
             OpcionMenu("Ver documento") { onVer() }
             OpcionMenu("Cambiar nombre") { onRenombrar() }
             OpcionMenu("Compartir") { onCompartir() }
-            OpcionMenu("Quitar del historial") { onEliminar() }
+            OpcionMenu("Eliminar…") { onEliminar() }
         }
     }
 }
@@ -323,7 +393,7 @@ private fun FilaHistorial(
 @Composable
 private fun MiniaturaHistorial(item: HistorialEntity) {
     val contexto = LocalContext.current
-    val mapa by produceState<Bitmap?>(initialValue = null, item.id, item.creadoEn) {
+    val mapa by produceState<Bitmap?>(initialValue = null, item.id, item.ruta) {
         value = withContext(Dispatchers.IO) {
             val archivo = File(item.ruta)
             if (!archivo.exists()) return@withContext null
@@ -340,6 +410,8 @@ private fun MiniaturaHistorial(item: HistorialEntity) {
             bitmap = imagen.asImageBitmap(),
             contentDescription = null,
             contentScale = ContentScale.Crop,
+            // Arriba: el título del documento, no el centro (casi siempre en blanco).
+            alignment = Alignment.TopCenter,
             modifier = Modifier
                 .size(44.dp)
                 .clip(RoundedCornerShape(8.dp))
@@ -348,3 +420,7 @@ private fun MiniaturaHistorial(item: HistorialEntity) {
     }
 }
 
+/** Para buscar sin importar acentos ni mayúsculas: "Práctica" == "practica". */
+private fun sinAcentos(texto: String): String =
+    java.text.Normalizer.normalize(texto.lowercase(), java.text.Normalizer.Form.NFD)
+        .replace(Regex("\\p{Mn}+"), "")

@@ -49,7 +49,8 @@ object ClienteReferencias {
     const val CAMPOS = "DOI,title,author,issued,container-title,publisher,type"
 
     private const val BASE = "https://api.crossref.org/"
-    private const val CORREO = "charcraftycarlos@gmail.com"
+    // Sin datos personales: Crossref no exige correo y no se envía nada del usuario.
+    private val AGENTE = "FileShifter/${com.example.fileshifter.BuildConfig.VERSION_NAME} (Android)"
 
     private val http: OkHttpClient by lazy {
         OkHttpClient.Builder()
@@ -58,7 +59,7 @@ object ClienteReferencias {
             .addInterceptor { cadena ->
                 cadena.proceed(
                     cadena.request().newBuilder()
-                        .header("User-Agent", "FileShifter/1.0 (mailto:$CORREO)")
+                        .header("User-Agent", AGENTE)
                         .build()
                 )
             }

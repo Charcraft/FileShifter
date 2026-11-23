@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class HistoryViewModel(
-    private val repositorio: HistorialRepository,
+    repositorio: HistorialRepository,
     private val documentos: DocumentoRepository
 ) : ViewModel() {
 
@@ -23,16 +23,23 @@ class HistoryViewModel(
         initialValue = emptyList()
     )
 
-    /** Mensaje del último cambio de nombre, para mostrarlo en la pantalla. */
+    /** Mensaje de la última acción (renombrar, eliminar), para mostrarlo en la pantalla. */
     private val _aviso = MutableStateFlow<String?>(null)
     val aviso: StateFlow<String?> = _aviso.asStateFlow()
 
-    fun eliminar(id: Long) {
-        viewModelScope.launch { repositorio.eliminar(id) }
+    /** Borra el registro y su copia interna; la de Documentos solo si se pide. */
+    fun eliminar(item: HistorialEntity, tambienPublica: Boolean) {
+        viewModelScope.launch {
+            documentos.eliminar(item, tambienPublica)
+            _aviso.value = "Se eliminó ${item.nombre}."
+        }
     }
 
     fun limpiar() {
-        viewModelScope.launch { repositorio.limpiar() }
+        viewModelScope.launch {
+            documentos.eliminarTodo()
+            _aviso.value = "Historial vacío. Las copias de Documentos/FileShifter se conservaron."
+        }
     }
 
     /** Renombra el archivo real y su registro en el historial. */

@@ -1,308 +1,123 @@
-# FileShifter
+<p align="center">
+  <img src="docs/capturas/portada.png" alt="FileShifter: convierte, edita y escanea documentos sin internet" width="100%">
+</p>
 
-**Suite ofimática para Android** — Kotlin + Jetpack Compose + Material 3.
-Convierte, edita, escanea y valida documentos en el teléfono. Los archivos que
-generas nunca salen del dispositivo; solo el buscador de bibliografía consulta
-un catálogo abierto cuando hay conexión.
+<p align="center">
+  <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-0C3B5E?logo=android&logoColor=white">
+  <img alt="Versión 2.1.0" src="https://img.shields.io/badge/versi%C3%B3n-2.1.0-0EA5E9">
+  <img alt="100% offline" src="https://img.shields.io/badge/100%25-offline-0369A1">
+  <img alt="Sin anuncios" src="https://img.shields.io/badge/sin-anuncios-0369A1">
+  <img alt="CI" src="https://github.com/Charcraft/FileShifter/actions/workflows/ci.yml/badge.svg">
+  <img alt="Kotlin y Jetpack Compose" src="https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?logo=kotlin&logoColor=white">
+</p>
 
-- **Alumno:** Carlos de Jesús Martínez Pineda
-- **Matrícula:** 253432 — Grupo 4C
-- **Materia:** Desarrollo de Aplicaciones Móviles
-- **Arquitectura:** MVVM (View → ViewModel → Repository → Datos)
-- **Versión:** 1.3.0
-
----
-
-## Estado del proyecto
-
-| Comprobación | Resultado |
-| --- | --- |
-| `./gradlew assembleDebug` | ✅ compila |
-| Instalación en dispositivo real (SM-A525M, Android 14) | ✅ |
-| Pruebas unitarias (`testDebugUnitTest`) | ✅ 16/16 (corrector, formatos y detector) |
-| Pruebas de extremo a extremo (`connectedDebugAndroidTest`) | ✅ 39/39 en el dispositivo |
-| Conversión PDF → DOCX y DOCX → PDF verificada | ✅ contenido conservado |
-| Archivos guardados en `Documentos/FileShifter` | ✅ visibles en el explorador |
-| Consulta a Crossref con resultados en pantalla | ✅ verificado |
-| Respaldo local del buscador sin conexión | ✅ verificado en modo avión |
-| Conversión imagen → PDF verificada | ✅ PDF A4 de 1 página con la imagen |
-| Rotación de PDF verificada | ✅ 2 páginas a 180° |
-| Historial (Room) verificado | ✅ registro persistente |
-| QR y portada de entrega verificados | ✅ archivos generados |
-
-Detalle honesto de qué está terminado y qué falta: **[docs/ESTADO_ACTUAL.md](docs/ESTADO_ACTUAL.md)**.
-Evidencias de la ejecución en el teléfono: **[docs/evidencias](docs/evidencias)**.
+<h3 align="center">La oficina de documentos que cabe en tu bolsillo.<br>Sin cuentas, sin anuncios y sin subir tus archivos a ningún servidor.</h3>
 
 ---
 
-## Las funciones
+## ¿Qué es FileShifter?
 
-| # | Función | Estado |
-| --- | --- | --- |
-| F1 | Convertir universal (PDF, DOCX, XLSX, PPTX, TXT, CSV, HTML, imágenes → PDF, TXT o DOCX) | ✅ |
-| F2 | Imagen a PDF (unir o uno por imagen, desde galería o con la cámara) | ✅ |
-| F3 | Editar PDF (unir, dividir, comprimir, rotar, eliminar, reordenar, marca de agua) | ✅ |
-| F4 | Corrector ortográfico offline (tildes, repeticiones, errores frecuentes) | 🟡 básico |
-| F5 | Modo Entrega (3 plantillas, formulario, vista previa, PDF) | 🟡 sin importar plantilla |
-| F6 | Validador con semáforo, SHA-256 y QR | ✅ |
-| F7 | Escáner con detección de bordes, corrección de perspectiva, filtros de escaneo, OCR y PDF | ✅ |
-| F8 | QR / barras (leer, generar, historial y abrir el enlace leído) | ✅ |
-| F9 | **Referencias bibliográficas** (Crossref, cita APA y respaldo offline) | ✅ |
+FileShifter reúne en una sola app todo lo que un estudiante o profesionista necesita
+para entregar documentos desde el teléfono: **convertir, editar PDF, escanear con la
+cámara, corregir la ortografía, armar la portada, citar fuentes y validar el archivo
+final**. Todo se procesa en el propio teléfono, así que funciona en el aula, en el
+transporte o sin datos, y tus documentos nunca salen de tu dispositivo.
 
-Extras: **Historial** con Room, **Ajustes** con DataStore y flujo configurable
-(los interruptores ya ocultan las sugerencias de Corregir / Entrega / Validar
-en las tarjetas de resultado).
+**Pago único. Todas las herramientas incluidas. Sin suscripción y sin anuncios.**
 
----
+## Funciones
 
-## Consumo de API
+| | Herramienta | Qué hace |
+|---|---|---|
+| 🔄 | **Convertir** | Word, Excel, PowerPoint, PDF, TXT, CSV, HTML e imágenes a **PDF, TXT o DOCX**. Conserva tablas, acentos, comillas tipográficas y €. |
+| 🖼️ | **Imagen a PDF** | Une fotos en un PDF o crea uno por imagen, desde la galería o la cámara, con tres niveles de calidad. Respeta la orientación de la foto. |
+| ✂️ | **Editar PDF** | Unir, dividir, rotar, **comprimir de verdad**, marca de agua, y **eliminar o reordenar páginas tocando sus miniaturas**. |
+| 📷 | **Escáner** | Detecta los bordes de la hoja, corrige la perspectiva, aplica filtros de escaneo y reconoce el texto (OCR) sin conexión. |
+| ✍️ | **Corrector** | Revisa tildes, palabras repetidas, errores frecuentes y mayúsculas, sin marcar palabras correctas. |
+| 🎓 | **Modo Entrega** | Portadas escolares y formales en tres plantillas, con logo. **Recuerda tus datos** para la siguiente entrega. |
+| 📚 | **Referencias** | Busca libros y artículos en el catálogo abierto Crossref y genera la cita **APA 7**. Copia toda la bibliografía con un toque. |
+| ✅ | **Validador** | Semáforo de peso, páginas y tamaño de hoja, huella **SHA-256** y un QR para comprobar que el archivo es el mismo. |
+| 🔳 | **QR y códigos de barras** | Lee desde la cámara o una imagen y genera QR y CODE-128. |
+| 🗂️ | **Historial** | Miniaturas, buscador, visor interno, renombrar y compartir. Copia automática en `Documentos/FileShifter`. |
 
-F9 resuelve el problema de citar fuentes al armar un trabajo. En lugar de que el
-alumno copie la bibliografía a mano, la app consulta el catálogo abierto
-**Crossref**, que no pide llave ni registro.
+**Siempre al día:** cuando publicas una versión nueva en Google Play, la app la
+descarga en segundo plano y te avisa con *Actualización lista · Reiniciar*.
 
-```
-GET https://api.crossref.org/works
-    ?query.bibliographic=jetpack+compose
-    &rows=12
-    &select=DOI,title,author,issued,container-title,publisher,type
-User-Agent: FileShifter/1.0 (mailto:charcraftycarlos@gmail.com)
-```
+**Compartir con FileShifter:** desde WhatsApp, Gmail o el explorador, elige
+*Convertir con FileShifter* o *Editar con FileShifter* y el archivo llega directo a
+la herramienta correcta.
 
-La respuesta se mapea a un modelo propio (`Referencia`) con título, autores, año,
-fuente, tipo y DOI. De ahí se arma la cita en formato APA 7.
+## Capturas
 
-El flujo completo queda así:
+<p align="center">
+  <img src="docs/capturas/inicio.png" width="23%" alt="Inicio con las herramientas">
+  <img src="docs/capturas/convertir.png" width="23%" alt="Conversión terminada">
+  <img src="docs/capturas/entrega.png" width="23%" alt="Plantillas del Modo Entrega">
+  <img src="docs/capturas/visor.png" width="23%" alt="Visor de PDF">
+</p>
+<p align="center">
+  <img src="docs/capturas/historial.png" width="23%" alt="Historial">
+  <img src="docs/capturas/ajustes.png" width="23%" alt="Ajustes">
+</p>
 
-```
-ReferenciasScreen → ReferenciasViewModel → ReferenciasRepository
-                                            ├── CrossrefApi (Retrofit)
-                                            └── ReferenciaDao (Room)
-```
+Diseño **Liquid Glass** con la identidad de la marca: barras de vidrio que desenfocan
+el contenido, barra de pestañas flotante con una gota que se desliza como líquido y
+animaciones de resorte. Respeta *Quitar animaciones* y la letra grande del sistema.
 
-Puntos que se cuidaron:
+## Privacidad primero
 
-- **Carga:** botón deshabilitado y aviso «Consultando el catálogo…» con indicador.
-- **Errores:** mensaje entendible y botón **Reintentar**; el repositorio hace un
-  segundo intento antes de rendirse.
-- **Sin resultados:** texto de ayuda para cambiar la búsqueda (autor, una palabra
-  del título o el DOI).
-- **Sin conexión:** se muestran las referencias guardadas que coinciden con la
-  consulta, con un aviso claro de que se está leyendo del dispositivo.
-- **Persistencia:** lo guardado vive en Room (tabla `referencia`, versión 3 de la
-  base de datos con sus migraciones) y se puede borrar o vaciar.
+- **Tus documentos no salen del teléfono.** No hay servidores, cuentas ni analíticas.
+- **Sin anuncios y sin rastreo.**
+- La única conexión opcional es la búsqueda de bibliografía en Crossref (catálogo
+  abierto); solo se envía el texto que buscas, por HTTPS.
+- Sin copia de seguridad en la nube: el historial y los ajustes se quedan en el dispositivo.
 
----
+Política completa: **[PRIVACIDAD.md](PRIVACIDAD.md)**.
 
-## Evidencias
+## Calidad
 
-Ejecución real en un Galaxy A52 (SM-A525M, Android 14), 9 y 10 de noviembre de 2026.
-Todas las capturas están en **[docs/evidencias](docs/evidencias)**.
+| | |
+|---|---|
+| Pruebas unitarias | 31 |
+| Pruebas en dispositivo | 45 (conversión real, PDF, visor, navegación, accesibilidad) |
+| Accesibilidad | Revisión automática con Accessibility Test Framework: etiquetas, tamaño táctil y contraste |
+| Compatibilidad | Android 8.0 a 17, páginas de memoria de 16 KB (requisito de Google Play) |
+| Arranque en frío | ~1 s (versión de tienda, emulador) |
 
-<table>
-  <tr>
-    <td align="center"><img src="docs/evidencias/02_inicio.png" width="200"><br><sub>Inicio</sub></td>
-    <td align="center"><img src="docs/evidencias/08_modo_entrega.png" width="200"><br><sub>Modo Entrega</sub></td>
-    <td align="center"><img src="docs/evidencias/13_referencias_resultados.png" width="200"><br><sub>Referencias (Crossref)</sub></td>
-    <td align="center"><img src="docs/evidencias/15_referencias_sin_conexion.png" width="200"><br><sub>Sin conexión</sub></td>
-  </tr>
-  <tr>
-    <td align="center"><img src="docs/evidencias/05_editar_pdf.png" width="200"><br><sub>Editar PDF</sub></td>
-    <td align="center"><img src="docs/evidencias/06_escaner.png" width="200"><br><sub>Escáner</sub></td>
-    <td align="center"><img src="docs/evidencias/16_historial.png" width="200"><br><sub>Historial (Room)</sub></td>
-    <td align="center"><img src="docs/evidencias/10_qr.png" width="200"><br><sub>QR / Barras</sub></td>
-  </tr>
-</table>
+## Tecnología
 
----
+Kotlin · Jetpack Compose · Material 3 · MVVM · Room · DataStore · PDFBox-Android ·
+ML Kit (OCR y códigos, en el dispositivo) · CameraX · Haze (vidrio) · R8.
 
-## Arquitectura MVVM
+Arquitectura y decisiones técnicas: **[docs/ARQUITECTURA_MVVM.md](docs/ARQUITECTURA_MVVM.md)**.
 
-```
-View (Compose)  →  ViewModel  →  Repository  →  Datos
-```
+## Compilar
 
-```
-com.example.fileshifter
-├── FileShifterApp.kt          # Application + AppContainer (inyección manual)
-├── data
-│   ├── model/                 # modelos puros (sin Android)
-│   ├── local/                 # Room (historial, referencias) + DataStore (ajustes)
-│   ├── source/                # PDFBox, Office, OCR, QR, archivos, Crossref
-│   └── repository/            # Documento, Historial y Referencias
-├── domain/                    # CorrectorOrtografico (lógica pura)
-├── presentation
-│   ├── home/ convert/ image/ edit/ corrector/
-│   ├── delivery/ validator/ scanner/ qr/ history/ settings/ references/
-│   └── common/                # pantalla base, cámara, componentes
-├── navigation/AppNav.kt
-└── ui/theme/                  # Material 3 celeste #0EA5E9 + neumorfismo
-```
-
-Reglas que se respetan en todo el código:
-
-1. La pantalla **no** abre archivos ni convierte nada: manda eventos.
-2. El **ViewModel** guarda el estado y llama al repositorio.
-3. El **repositorio** es la única puerta a PDFBox, Room, DataStore, ML Kit y la red.
-4. Los flujos de varios pasos (Editar, Entrega) comparten un ViewModel dentro
-   de un grafo de navegación anidado.
-
-Documento completo: **[docs/ARQUITECTURA_MVVM.md](docs/ARQUITECTURA_MVVM.md)**.
-
----
-
-## Interfaz
-
-La app reproduce el prototipo de Figma (`https://input-chop-13093493.figma.site`)
-con un acabado neumórfico:
-
-- Barra superior azul marino con el logotipo y el botón de regreso cuadrado.
-- Franjas informativas celestes, tarjetas y chips con sombra suave.
-- Pantalla de bienvenida con el logotipo, tres beneficios y botón **Comenzar**.
-- Pasos numerados en Editar PDF y Modo Entrega; pestañas en QR.
-- **Pantalla completa real (edge-to-edge)**: la app dibuja detrás de la barra de
-  estado y de navegación, con insets correctos en notch, gestos y landscape.
-- Rejilla adaptativa (2 o 3 columnas según el ancho) y contenido centrado con
-  ancho máximo de 620 dp en tablets y plegables.
-- **Icono de la app** con el logotipo: adaptive icon (fondo azul marino + tarjeta
-  blanca con el documento), PNG para Android 7 y variante monocromática para
-  iconos temáticos.
-
----
-
-## Compilar y ejecutar
-
-Requisitos: Android Studio, Android SDK 35, **JDK 21 para Gradle**.
-
-> El daemon de Gradle se fija en Java 21 con
-> `gradle/gradle-daemon-jvm.properties` porque el JDK 25 rompe el procesador
-> KSP de Room. Si Gradle no encuentra el JDK, ajusta
-> `org.gradle.java.installations.paths` en `gradle.properties`.
+Requisitos: Android Studio, Android SDK 37.1 y JDK 21.
 
 ```bash
-./gradlew assembleDebug                 # APK de depuración
-./gradlew testDebugUnitTest             # lógica pura (corrector, formatos, detector)
-./gradlew connectedDebugAndroidTest     # 39 pruebas reales en el teléfono
+./gradlew assembleDebug               # APK de prueba
+./gradlew testDebugUnitTest           # pruebas de lógica
+./gradlew connectedDebugAndroidTest   # pruebas en un teléfono o emulador
+./gradlew bundleRelease               # AAB para Google Play (requiere keystore.properties)
 ```
 
-APK resultante: `app/build/outputs/apk/debug/app-debug.apk`.
+La firma de la versión de tienda se lee de `keystore.properties`, que no se sube al
+repositorio. Pasos en [docs/PUBLICAR.md](docs/PUBLICAR.md).
+
+## Historial de versiones
+
+Cada versión sigue [versionado semántico](https://semver.org/lang/es/) y está
+descrita en **[CHANGELOG.md](CHANGELOG.md)**.
+
+## Licencia
+
+© 2026 Carlos de Jesús Martínez Pineda. **Todos los derechos reservados.**
+FileShifter es software comercial; el código se muestra como portafolio y no puede
+copiarse, redistribuirse ni publicarse en tiendas sin permiso. Ver [LICENSE](LICENSE)
+y las [licencias de terceros](docs/LICENCIAS_TERCEROS.md).
 
 ---
 
-## Pruebas
-
-Las pruebas instrumentadas corren en el teléfono y trabajan con archivos reales:
-escriben el origen, convierten con el repositorio y vuelven a abrir el resultado
-para comprobar su contenido (páginas del PDF, texto del DOCX, hash SHA-256,
-lectura del QR con ML Kit). En total son **16 pruebas unitarias y 39 instrumentadas**.
-
-| Suite | Casos | Qué cubre |
-| --- | --- | --- |
-| `ConversionE2ETest` | 7 | DOCX, TXT, HTML y CSV a PDF; PDF a TXT y a DOCX; varios archivos |
-| `FlujoDocumentosE2ETest` | 6 | Imagen a PDF, guardado en Documentos, historial, validador, QR y barras |
-| `NavegacionE2ETest` | 6 | Bienvenida, inicio y apertura de cada herramienta |
-| `VisorE2ETest` | 7 | Miniaturas, caché, copia pública en el historial y dibujo del PDF en el visor |
-| `RenombrarE2ETest` | 5 | Renombrar archivo, copia pública y registro; extensión, caracteres inválidos y duplicados |
-| `EscaneoCalidadTest` | 1 | Resolución y calidad del escaneo en el dispositivo |
-| `PortadaRenderTest` | 1 | Dibujo de la portada de entrega |
-| `PdfEngineTest` | 5 | Unir, dividir, rotar, marca de agua, rangos de páginas |
-| `DetectorDocumentoTest` (JVM) | 5 | Esquinas del documento en imágenes claras y oscuras |
-| `CorrectorOrtograficoTest` (JVM) | 6 | Tildes, repeticiones y errores frecuentes |
-| `FormatosTest` (JVM) | 4 | Matriz de conversiones que ofrece la pantalla |
-
-```bash
-./gradlew testDebugUnitTest            # 16 pruebas de lógica
-./gradlew connectedDebugAndroidTest    # 39 pruebas en el dispositivo
-```
-
----
-
-## Guardado de los archivos
-
-Todo lo que genera la app se escribe en su carpeta privada y además se publica en
-**`Documentos/FileShifter`**, para que el archivo se vea desde el explorador, se
-pueda adjuntar a un correo o abrir con Word. En Android 10 o superior se usa
-MediaStore, así que no hacen falta permisos de almacenamiento.
-
-## Visor y caché
-
-Cada documento generado se puede abrir dentro de la app, desde el botón **Ver**
-de la tarjeta de resultado o tocando cualquier fila del historial:
-
-| Tipo | Cómo se muestra |
-| --- | --- |
-| PDF | Página por página con `PdfRenderer`, desplazable |
-| Imagen (PNG, JPG, WebP) | Vista completa a lo ancho |
-| TXT, CSV, HTML | Texto seleccionable |
-| DOCX, XLSX, PPTX | Vista previa del texto extraído + «Abrir con» |
-
-Desde el visor se puede compartir el archivo o abrirlo con otra aplicación.
-
-### Cambiar el nombre de un documento
-
-En el historial, el menú de cada archivo tiene **Cambiar nombre**. El cambio
-renombra las tres cosas a la vez:
-
-1. el archivo de la carpeta privada,
-2. la copia de `Documentos/FileShifter` (se vuelve a publicar y se borra la anterior),
-3. el registro de Room, que el historial muestra al instante.
-
-Se conserva la extensión original, se quitan los caracteres que Android no
-permite en un nombre y, si ya existe un archivo con ese nombre, se agrega `_1`,
-`_2`… en lugar de sobrescribirlo. La miniatura vieja se borra del caché para que
-se regenere con el nombre nuevo.
-
-El historial usa una **caché propia en `cacheDir/visor`** para mostrar la
-miniatura del documento (primera página del PDF o la foto reducida). Esa caché:
-
-- nunca se mezcla con los documentos del usuario;
-- se puede borrar sin perder nada: la miniatura se regenera del original;
-- se recorta sola al abrir la app (más de 7 días o más de 40 MB).
-
-La ruta privada se usa solo para leer rápido y para procesar; la copia que
-sobrevive a una desinstalación es la de `Documentos/FileShifter`, y es la que
-guarda el historial para abrir el documento después.
-
-## Accesibilidad
-
-- Todas las acciones con solo icono tienen descripción para TalkBack.
-- Las tarjetas de herramienta usan altura mínima, así que el texto no se corta
-  con el tamaño de letra grande del sistema.
-- Los mensajes de resultado se anuncian como región activa al terminar.
-- Los botones de acción mantienen un área táctil de 48 dp.
-- El color de texto secundario se oscureció para pasar el contraste AA sobre el
-  fondo claro de la app.
-
-
----
-
-## Dependencias principales
-
-| Área | Librería |
-| --- | --- |
-| UI | Jetpack Compose + Material 3 + Navigation Compose |
-| Estado | Lifecycle ViewModel + StateFlow |
-| Red | Retrofit + Gson (catálogo Crossref) |
-| PDF | PDFBox-Android (`com.tom-roush`) |
-| Office | Lector ZIP/XML propio (DOCX/XLSX/PPTX, sin macros) |
-| OCR y códigos | ML Kit Text Recognition + Barcode Scanning |
-| Cámara | CameraX |
-| Datos | Room (historial, referencias) + DataStore (ajustes) |
-| QR | ZXing core |
-
----
-
-## Documentación
-
-- `docs/ARQUITECTURA_MVVM.md` — capas, paquetes, inyección y flujos.
-- `docs/ESTADO_ACTUAL.md` — auditoría de lo prometido vs. lo implementado.
-- `docs/evidencias/` — capturas del funcionamiento en el teléfono.
-- `README.md` — este archivo.
-
----
-
-## Entrega
-
-- **APK:** [FileShifter 1.3.0](https://github.com/Charcraft/FileShifter/releases/tag/v1.3.0)
-- **Informe técnico:** PDF de 23 páginas en la entrega de Classroom.
-- **Video de respaldo:** los flujos principales están en las capturas de `docs/evidencias`.
+<sub>FileShifter nació como proyecto de la materia Desarrollo de Aplicaciones Móviles;
+la documentación académica está en [docs/PROYECTO_ESCOLAR.md](docs/PROYECTO_ESCOLAR.md).</sub>

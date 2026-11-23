@@ -83,6 +83,7 @@ import com.example.fileshifter.presentation.common.recordarPermisoCamara
 import com.example.fileshifter.ui.theme.Border
 import com.example.fileshifter.ui.theme.CameraDark
 import com.example.fileshifter.ui.theme.Primary
+import com.example.fileshifter.ui.theme.PrimaryDark
 import com.example.fileshifter.ui.theme.PrimaryLight
 import com.example.fileshifter.ui.theme.TextMuted
 import com.example.fileshifter.ui.theme.TextPrimary
@@ -113,7 +114,7 @@ fun QrScreen(navController: NavController) {
         Column(Modifier.padding(padding).fillMaxSize().imePadding()) {
             TabRow(
                 selectedTabIndex = pestana,
-                containerColor = MaterialTheme.colorScheme.surface,
+                containerColor = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.55f),
                 contentColor = Primary,
                 divider = { HorizontalDivider(color = Border) },
                 indicator = { posiciones ->
@@ -134,7 +135,7 @@ fun QrScreen(navController: NavController) {
                                 fontWeight = if (pestana == indice) FontWeight.Bold else FontWeight.Normal
                             )
                         },
-                        selectedContentColor = Primary,
+                        selectedContentColor = PrimaryDark,
                         unselectedContentColor = TextSecondary
                     )
                 }
@@ -339,7 +340,7 @@ private fun GenerarTab(
                         ) {
                             Text(
                                 "QR",
-                                color = if (esQr) Primary else TextSecondary,
+                                color = if (esQr) PrimaryDark else TextSecondary,
                                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 9.dp),
                                 style = MaterialTheme.typography.titleSmall
                             )
@@ -467,7 +468,7 @@ private fun HistorialTab(
             onClick = onVerTodo,
             modifier = Modifier.align(Alignment.CenterHorizontally)
         ) {
-            Text("Ver historial completo", color = Primary)
+            Text("Ver historial completo", color = PrimaryDark)
         }
     }
 }

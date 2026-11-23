@@ -82,6 +82,8 @@ import com.example.fileshifter.data.source.Cuadrilatero
 import com.example.fileshifter.data.source.FiltroEscaneo
 import com.example.fileshifter.data.source.Punto
 import com.example.fileshifter.navigation.Screen
+import com.example.fileshifter.presentation.common.BarraAccion
+import com.example.fileshifter.ui.theme.fondoLiquido
 import com.example.fileshifter.presentation.common.BarraSuperior
 import com.example.fileshifter.presentation.common.BorradorTexto
 import com.example.fileshifter.presentation.common.BotonPrincipal
@@ -99,6 +101,7 @@ import com.example.fileshifter.ui.theme.Background
 import com.example.fileshifter.ui.theme.CameraBar
 import com.example.fileshifter.ui.theme.CameraDark
 import com.example.fileshifter.ui.theme.Primary
+import com.example.fileshifter.ui.theme.PrimaryDark
 import com.example.fileshifter.ui.theme.TextMuted
 import com.example.fileshifter.ui.theme.TextPrimary
 import com.example.fileshifter.ui.theme.TextSecondary
@@ -911,7 +914,7 @@ private fun RevisarEscaneo(
     onLimpiar: () -> Unit
 ) {
     var confirmarVaciar by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().background(Background)) {
+    Column(Modifier.fillMaxSize().fondoLiquido()) {
         BarraSuperior(titulo = "Escaneo", onVolver = onVolver)
 
         LazyColumn(
@@ -1012,11 +1015,11 @@ private fun RevisarEscaneo(
                                     navController.navigate(Screen.Corrector.route)
                                 },
                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)
-                            ) { Text("Corregir texto", color = Primary) }
+                            ) { Text("Corregir texto", color = PrimaryDark) }
                             TextButton(
                                 onClick = onTextoPdf,
                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)
-                            ) { Text("PDF de texto", color = Primary) }
+                            ) { Text("PDF de texto", color = PrimaryDark) }
                         }
                     }
                 }
@@ -1052,7 +1055,7 @@ private fun RevisarEscaneo(
             }
         }
 
-        Surface(color = Background, shadowElevation = 8.dp) {
+        BarraAccion {
             Column(
                 Modifier
                     .fillMaxWidth()

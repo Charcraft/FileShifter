@@ -23,12 +23,22 @@ class FileShifterApp : Application() {
         super.onCreate()
         PDFBoxResourceLoader.init(applicationContext)
         container = AppContainer(this)
-        // El cache del visor es desechable: se recorta al abrir la app.
-        CacheVisor.limpiar(this)
+        // Limpieza de cachés en segundo plano para no retrasar el arranque.
+        Thread({
+            CacheVisor.limpiar(this)
+            Archivos.limpiarTemporales(this)
+        }, "limpieza-cache").apply {
+            priority = Thread.MIN_PRIORITY
+            isDaemon = true
+            start()
+        }
     }
 }
 
 class AppContainer(context: Context) {
+    /** Trabajo breve que debe terminar aunque se cierre la pantalla que lo pidió. */
+    val alcance = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
+
     private val baseDatos = AppDatabase.obtener(context)
 
     val carpetaSalida: File = Archivos.carpetaSalida(context)

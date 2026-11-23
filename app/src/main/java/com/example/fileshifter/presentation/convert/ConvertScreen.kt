@@ -34,6 +34,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.example.fileshifter.data.model.formatearTamano
 import com.example.fileshifter.navigation.Screen
+import com.example.fileshifter.presentation.common.BarraAccion
 import com.example.fileshifter.presentation.common.BotonPrincipal
 import com.example.fileshifter.presentation.common.ContenidoResponsive
 import com.example.fileshifter.presentation.common.FilaArchivo
@@ -41,12 +42,14 @@ import com.example.fileshifter.presentation.common.Migas
 import com.example.fileshifter.presentation.common.PantallaBase
 import com.example.fileshifter.presentation.common.Tarjeta
 import com.example.fileshifter.presentation.common.TarjetaResultado
+import com.example.fileshifter.presentation.common.RecibirArchivosExternos
 import com.example.fileshifter.presentation.common.appViewModel
 import com.example.fileshifter.presentation.common.iconoDeArchivo
 import com.example.fileshifter.presentation.settings.SettingsViewModel
 import com.example.fileshifter.ui.theme.Background
 import com.example.fileshifter.ui.theme.Border
 import com.example.fileshifter.ui.theme.Primary
+import com.example.fileshifter.ui.theme.PrimaryDark
 import com.example.fileshifter.ui.theme.PrimaryLight
 import com.example.fileshifter.ui.theme.TextMuted
 import com.example.fileshifter.ui.theme.TextPrimary
@@ -55,6 +58,7 @@ import com.example.fileshifter.ui.theme.TextSecondary
 @Composable
 fun ConvertScreen(navController: NavController) {
     val vm: ConvertViewModel = appViewModel { ConvertViewModel(it.documentoRepository) }
+    RecibirArchivosExternos(Screen.Convert.route) { vm.onArchivosSeleccionados(it) }
     val estado by vm.estado.collectAsStateWithLifecycle()
     val ajustesVm: SettingsViewModel = appViewModel {
         SettingsViewModel(it.ajustesRepository, it.historialRepository, it.carpetaSalida)
@@ -92,7 +96,7 @@ fun ConvertScreen(navController: NavController) {
                                 modifier = Modifier.weight(1f)
                             )
                             TextButton(onClick = { selector.launch("*/*") }) {
-                                Text("+ Añadir archivo", color = Primary)
+                                Text("+ Añadir archivo", color = PrimaryDark)
                             }
                         }
 
@@ -152,7 +156,7 @@ fun ConvertScreen(navController: NavController) {
                                             formato.etiqueta,
                                             modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
                                             style = MaterialTheme.typography.titleMedium,
-                                            color = if (activo) Primary else TextSecondary,
+                                            color = if (activo) PrimaryDark else TextSecondary,
                                             fontWeight = FontWeight.SemiBold
                                         )
                                     }
@@ -202,7 +206,7 @@ fun ConvertScreen(navController: NavController) {
                 }
             }
 
-            Surface(color = Background) {
+            BarraAccion {
                 Column(Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
                     BotonPrincipal(
                         texto = if (estado.objetivo == null) "Selecciona un formato"
