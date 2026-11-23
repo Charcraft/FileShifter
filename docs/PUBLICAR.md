@@ -27,7 +27,23 @@ keyPassword=...
 4. Sube `app/build/outputs/bundle/release/app-release.aab` a Play Console.
 5. Etiqueta la versión: `git tag -a vX.Y.Z -m "FileShifter X.Y.Z"`.
 
-## 4. Ficha de Play Console
+## 4. Actualizaciones dentro de la app
+
+La app avisa sola cuando hay una versión nueva en Google Play (API de In-App
+Updates). Solo funciona si se instaló desde Play; las copias instaladas desde un
+APK muestran en Ajustes que se actualizan por la tienda.
+
+- **Normal:** se descarga en segundo plano y aparece "Actualización lista · Reiniciar".
+- **Crítica** (por ejemplo, un error que daña archivos): publica la versión con
+  `inAppUpdatePriority` 4 o 5. Esa prioridad se fija con la API de publicación de
+  Google Play (o herramientas como Fastlane `supply`), no desde la página web de
+  Play Console. La app la instala antes de dejar seguir.
+- Para probarlo antes de publicar: pista de **prueba interna** + *Internal app sharing*.
+
+Google Play no permite que una app de la tienda se actualice descargando APK por
+su cuenta, por eso no hay actualizador desde GitHub.
+
+## 5. Ficha de Play Console
 
 - **Precio:** app de pago (pago único), sin compras dentro de la app ni anuncios.
 - **Política de privacidad:** URL pública de [PRIVACIDAD.md](../PRIVACIDAD.md).

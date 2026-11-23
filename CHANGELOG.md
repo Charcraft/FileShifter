@@ -10,6 +10,24 @@ proyecto usa [versionado semántico](https://semver.org/lang/es/):
 
 Cada versión publicada sube `versionCode` en uno y lleva una etiqueta `vX.Y.Z` en git.
 
+## [Sin publicar]
+
+Pendiente de probar en un teléfono antes de etiquetarse como 2.2.0.
+
+### Nuevo
+- **Editar PDF con miniaturas**: tocar las páginas para eliminarlas y moverlas con
+  flechas para reordenarlas (accesible con TalkBack); el campo de rangos sigue
+  disponible y se sincroniza.
+- **Actualizaciones dentro de la app** con la API oficial de Google Play: las
+  normales se descargan mientras usas la app y aparece "Actualización lista ·
+  Reiniciar"; las críticas (prioridad 4–5) se instalan antes de continuar. El
+  aviso automático sale una vez por versión; en Ajustes → Acerca de se puede
+  buscar a mano.
+
+### Cambiado
+- Ajustes ya no muestra la matrícula: ahora hay una tarjeta "Acerca de" con la
+  versión y el estado de las actualizaciones.
+
 ## [2.1.0] - 2026-11-23
 
 ### Nuevo

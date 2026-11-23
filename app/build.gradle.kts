@@ -118,6 +118,8 @@ dependencies {
     implementation(libs.haze)
     // Pantalla de carga oficial (Android 12+ y respaldo en 8-11).
     implementation(libs.androidx.splashscreen)
+    // Actualizaciones dentro de la app a través de Google Play (permitido por sus políticas).
+    implementation(libs.play.app.update)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)

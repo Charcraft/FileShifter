@@ -40,6 +40,9 @@ transporte o sin datos, y tus documentos nunca salen de tu dispositivo.
 | 🔳 | **QR y códigos de barras** | Lee desde la cámara o una imagen y genera QR y CODE-128. |
 | 🗂️ | **Historial** | Miniaturas, buscador, visor interno, renombrar y compartir. Copia automática en `Documentos/FileShifter`. |
 
+**Siempre al día:** cuando publicas una versión nueva en Google Play, la app la
+descarga en segundo plano y te avisa con *Actualización lista · Reiniciar*.
+
 **Compartir con FileShifter:** desde WhatsApp, Gmail o el explorador, elige
 *Convertir con FileShifter* o *Editar con FileShifter* y el archivo llega directo a
 la herramienta correcta.

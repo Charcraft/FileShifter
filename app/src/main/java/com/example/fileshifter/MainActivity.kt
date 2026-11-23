@@ -20,7 +20,9 @@ import androidx.core.splashscreen.SplashScreen
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.navigation.compose.rememberNavController
 import com.example.fileshifter.navigation.AppNav
+import com.example.fileshifter.presentation.common.AvisoActualizacion
 import com.example.fileshifter.presentation.common.EntradaExterna
+import com.example.fileshifter.presentation.common.GestorActualizaciones
 import com.example.fileshifter.ui.theme.FileShifterTheme
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -45,6 +47,8 @@ class MainActivity : ComponentActivity() {
         animarSalidaDelArranque(arranque)
         // Solo al crear: al girar la pantalla no se vuelven a recibir los mismos archivos.
         if (savedInstanceState == null) EntradaExterna.recibir(intent)
+        // Actualizaciones a través de Google Play (avisa y descarga en segundo plano).
+        GestorActualizaciones(this)
 
         pedirAlmacenamientoSiHaceFalta()
 
@@ -66,7 +70,11 @@ class MainActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.background
                 ) {
                     val navController = rememberNavController()
-                    AppNav(navController = navController, mostrarBienvenida = mostrarBienvenida)
+                    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+                        AppNav(navController = navController, mostrarBienvenida = mostrarBienvenida)
+                        // Aviso global: "Actualización lista · Reiniciar".
+                        AvisoActualizacion(Modifier.align(androidx.compose.ui.Alignment.BottomCenter))
+                    }
                 }
             }
         }
