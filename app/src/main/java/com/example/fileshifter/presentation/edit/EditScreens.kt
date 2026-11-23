@@ -52,6 +52,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.example.fileshifter.data.model.TipoEdicion
 import com.example.fileshifter.data.model.formatearTamano
+import com.example.fileshifter.data.source.PdfEngine
 import com.example.fileshifter.navigation.Screen
 import com.example.fileshifter.presentation.common.BarraAccion
 import com.example.fileshifter.presentation.common.BotonPrincipal
@@ -349,20 +350,41 @@ fun EditModeScreen(navController: NavController) {
                             TipoEdicion.ELIMINAR -> Tarjeta {
                                 Text("Páginas a eliminar", style = MaterialTheme.typography.titleMedium)
                                 Spacer(Modifier.height(8.dp))
+                                estado.archivos.firstOrNull()?.let { pdf ->
+                                    // Tocar las miniaturas y escribir rangos están sincronizados.
+                                    SelectorPaginasEliminar(
+                                        uri = pdf.uri,
+                                        marcadas = PdfEngine.parsearPaginas(estado.opciones.paginas).toSet(),
+                                        onCambia = { vm.onPaginas(aRangos(it)) }
+                                    )
+                                    Spacer(Modifier.height(10.dp))
+                                }
                                 CampoTexto(
                                     valor = estado.opciones.paginas,
                                     onCambia = vm::onPaginas,
-                                    etiqueta = "Ejemplo: 2,4-6"
+                                    etiqueta = "O escribe rangos",
+                                    placeholder = "Ejemplo: 2,4-6",
+                                    singleLine = true
                                 )
                             }
 
                             TipoEdicion.REORDENAR -> Tarjeta {
                                 Text("Nuevo orden de páginas", style = MaterialTheme.typography.titleMedium)
                                 Spacer(Modifier.height(8.dp))
+                                estado.archivos.firstOrNull()?.let { pdf ->
+                                    SelectorPaginasReordenar(
+                                        uri = pdf.uri,
+                                        orden = PdfEngine.parsearPaginas(estado.opciones.orden),
+                                        onCambia = { vm.onOrden(it.joinToString(",")) }
+                                    )
+                                    Spacer(Modifier.height(10.dp))
+                                }
                                 CampoTexto(
                                     valor = estado.opciones.orden,
                                     onCambia = vm::onOrden,
-                                    etiqueta = "Ejemplo: 3,1,2"
+                                    etiqueta = "O escribe el orden",
+                                    placeholder = "Ejemplo: 3,1,2",
+                                    singleLine = true
                                 )
                             }
 
