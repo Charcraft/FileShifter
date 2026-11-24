@@ -23,3 +23,17 @@
 # --- Parser XML (SAX) usado por el extractor de Office ---
 -keep class org.xml.sax.** { *; }
 -dontwarn org.apache.harmony.xml.**
+
+# --- ML Kit (lector de códigos y OCR) ---
+# ML Kit descubre sus componentes por reflexión desde el manifiesto
+# (MlKitComponentDiscoveryService). Con R8 en modo completo, el componente del
+# lector quedaba nulo y BarcodeScanning.getClient() cerraba la app al abrir QR
+# (solo en la versión de tienda; en debug no hay R8).
+-keep class com.google.mlkit.** { *; }
+-keep class com.google.firebase.components.** { *; }
+-keep class * implements com.google.firebase.components.ComponentRegistrar { *; }
+-keep class com.google.android.gms.internal.mlkit_vision_barcode_bundled.** { *; }
+-keep class com.google.android.gms.internal.mlkit_vision_text_bundled_common.** { *; }
+-keep class com.google.android.gms.internal.mlkit_vision_common.** { *; }
+-keep class com.google.android.gms.internal.mlkit_common.** { *; }
+-dontwarn com.google.mlkit.**

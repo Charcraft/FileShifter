@@ -75,22 +75,36 @@ val FormaVidrio = RoundedCornerShape(22.dp)
 
 /**
  * Fondo de la app: base fría con tres manchas de luz en celeste, azul marino y
- * turquesa. Es estático (no se anima) para que el desenfoque no se recalcule.
+ * turquesa.
+ *
+ * Rendimiento: antes se pintaban 4 degradados de pantalla completa en CADA
+ * fotograma (mucho sobrepintado en GPUs de gama media). Ahora se pinta una vez
+ * por tamaño en una imagen a 1/6 de resolución y solo se escala: como es todo
+ * degradado suave, se ve igual y cuesta un único pase.
  */
 fun Modifier.fondoLiquido(): Modifier = drawWithCache {
     val ancho = size.width
     val alto = size.height
-    val base = Brush.verticalGradient(listOf(Color(0xFFF5FAFE), Color(0xFFEAF3FA), Color(0xFFF2F7FB)))
-    fun mancha(color: Color, centro: Offset, radio: Float) =
-        Brush.radialGradient(listOf(color, color.copy(alpha = 0f)), center = centro, radius = radio)
-    val celeste = mancha(Primary.copy(alpha = 0.30f), Offset(ancho * 0.92f, alto * 0.06f), ancho * 0.85f)
-    val marino = mancha(Navy.copy(alpha = 0.14f), Offset(ancho * 0.02f, alto * 0.42f), ancho * 0.80f)
-    val aqua = mancha(Aqua.copy(alpha = 0.26f), Offset(ancho * 0.80f, alto * 0.88f), ancho * 0.75f)
+    if (ancho <= 0f || alto <= 0f) return@drawWithCache onDrawBehind { }
+    val escala = 1f / 6f
+    val w = (ancho * escala).toInt().coerceAtLeast(1)
+    val h = (alto * escala).toInt().coerceAtLeast(1)
+    val mapa = androidx.compose.ui.graphics.ImageBitmap(w, h)
+    val lienzo = androidx.compose.ui.graphics.Canvas(mapa)
+    val pintura = androidx.compose.ui.graphics.Paint()
+    fun pintar(pincel: Brush) {
+        pincel.applyTo(androidx.compose.ui.geometry.Size(w.toFloat(), h.toFloat()), pintura, 1f)
+        lienzo.drawRect(0f, 0f, w.toFloat(), h.toFloat(), pintura)
+    }
+    fun mancha(color: Color, cx: Float, cy: Float, radio: Float) =
+        Brush.radialGradient(listOf(color, color.copy(alpha = 0f)), center = Offset(w * cx, h * cy), radius = w * radio)
+    pintar(Brush.verticalGradient(listOf(Color(0xFFF5FAFE), Color(0xFFEAF3FA), Color(0xFFF2F7FB)), endY = h.toFloat()))
+    pintar(mancha(Primary.copy(alpha = 0.30f), 0.92f, 0.06f, 0.85f))
+    pintar(mancha(Navy.copy(alpha = 0.14f), 0.02f, 0.42f, 0.80f))
+    pintar(mancha(Aqua.copy(alpha = 0.26f), 0.80f, 0.88f, 0.75f))
+    val destino = IntSize(ancho.roundToInt(), alto.roundToInt())
     onDrawBehind {
-        drawRect(base)
-        drawRect(celeste)
-        drawRect(marino)
-        drawRect(aqua)
+        drawImage(mapa, dstSize = destino, filterQuality = FilterQuality.Low)
     }
 }
 
@@ -176,6 +190,23 @@ fun Modifier.brilloVidrio(
     }
 }
 
+/** Solo el borde especular (el velo ya va dentro del relleno de [vidrio]). */
+fun Modifier.bordeVidrio(forma: Shape, intensidad: Float = 1f, grosorBorde: Dp = 1.2.dp): Modifier = drawWithCache {
+    val contorno = forma.createOutline(size, layoutDirection, this)
+    val borde = Brush.linearGradient(
+        0f to BrilloBorde.copy(alpha = BrilloBorde.alpha * intensidad),
+        0.45f to BrilloBordeTenue,
+        1f to Primary.copy(alpha = 0.22f * intensidad),
+        start = Offset.Zero,
+        end = Offset(size.width, size.height)
+    )
+    val trazo = Stroke(width = grosorBorde.toPx())
+    onDrawWithContent {
+        drawContent()
+        drawOutline(contorno, borde, style = trazo)
+    }
+}
+
 /** Superficie de vidrio claro para tarjetas, campos y chips. */
 fun Modifier.vidrio(
     forma: Shape = FormaVidrio,
@@ -185,8 +216,24 @@ fun Modifier.vidrio(
 ): Modifier = this
     .then(if (sombra) Modifier.sombraSuave(forma) else Modifier)
     .clip(forma)
-    .drawBehind { drawOutline(forma.createOutline(size, layoutDirection, this), relleno) }
-    .brilloVidrio(forma, intensidad)
+    // Relleno y velo de luz en UN solo degradado (antes eran dos capas por tarjeta).
+    .drawWithCache {
+        val contorno = forma.createOutline(size, layoutDirection, this)
+        val luz = Color.White
+        fun mezcla(a: Float) = Color(
+            red = relleno.red + (luz.red - relleno.red) * a,
+            green = relleno.green + (luz.green - relleno.green) * a,
+            blue = relleno.blue + (luz.blue - relleno.blue) * a,
+            alpha = (relleno.alpha + (1f - relleno.alpha) * a).coerceIn(0f, 1f)
+        )
+        val cuerpo = Brush.verticalGradient(
+            0f to mezcla(0.50f * intensidad),
+            0.45f to mezcla(0.06f * intensidad),
+            1f to relleno
+        )
+        onDrawBehind { drawOutline(contorno, cuerpo) }
+    }
+    .bordeVidrio(forma, intensidad)
 
 /**
  * Vidrio que desenfoca lo que pasa por detrás (barras). Sin Haze disponible usa
