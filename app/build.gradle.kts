@@ -28,8 +28,8 @@ android {
         targetSdk = 36
         // Versionado: versionCode sube en 1 con cada versión publicada;
         // versionName sigue semver (ver CHANGELOG.md).
-        versionCode = 8
-        versionName = "2.1.0"
+        versionCode = 9
+        versionName = "2.2.0-beta.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
