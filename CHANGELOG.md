@@ -24,6 +24,21 @@ Pendiente de probar en un teléfono antes de etiquetarse como 2.2.0.
   aviso automático sale una vez por versión; en Ajustes → Acerca de se puede
   buscar a mano.
 
+### Corregido
+- **Cierre al abrir QR / Barras**: la vista previa de la cámara ya no queda dentro
+  del vidrio desenfocado (no se puede capturar una superficie de cámara) y la
+  cámara se apaga en orden: primero el análisis, luego los casos de uso y al
+  final el hilo. Lo mismo para la cámara del escáner.
+- El lector de códigos analiza a 1280×720 (antes, resolución completa) y solo
+  avisa cuando el código cambia.
+
+### Rendimiento
+- Las sombras de vidrio se desenfocan una sola vez por tamaño en un mapa de
+  alfa a 1/4 de resolución, en lugar de en cada fotograma. Ahora también se
+  ven en Android 8.
+- El desenfoque de las barras trabaja sobre una copia reducida (Haze `inputScale`).
+- En el emulador: 23 % menos fotogramas lentos en el mismo recorrido.
+
 ### Cambiado
 - Ajustes ya no muestra la matrícula: ahora hay una tarjeta "Acerca de" con la
   versión y el estado de las actualizaciones.

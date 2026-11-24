@@ -23,7 +23,15 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
@@ -31,12 +39,12 @@ import androidx.compose.ui.graphics.addOutline
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.chrisbanes.haze.ExperimentalHazeApi
+import dev.chrisbanes.haze.HazeInputScale
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
@@ -88,7 +96,11 @@ fun Modifier.fondoLiquido(): Modifier = drawWithCache {
 
 /**
  * Sombra difusa azulada que se dibuja solo FUERA de la forma, para que no
- * ensucie el vidrio translúcido. Android 8.1 o anterior la omite.
+ * ensucie el vidrio translúcido.
+ *
+ * Rendimiento: el desenfoque se calcula UNA vez por tamaño, en un mapa de
+ * alfa a 1/4 de resolución (unos 50 KB por tarjeta), y luego solo se dibuja esa
+ * imagen escalada. Antes se recalculaba el desenfoque en cada fotograma.
  */
 fun Modifier.sombraSuave(
     forma: Shape,
@@ -96,23 +108,40 @@ fun Modifier.sombraSuave(
     radio: Dp = 16.dp,
     desplazamientoY: Dp = 6.dp
 ): Modifier = drawWithCache {
+    if (size.width <= 0f || size.height <= 0f) return@drawWithCache onDrawBehind { }
     val contorno = Path().apply { addOutline(forma.createOutline(size, layoutDirection, this@drawWithCache)) }
-    val pincel = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-        this.color = android.graphics.Color.argb(
-            (color.alpha * 255).toInt(), (color.red * 255).toInt(), (color.green * 255).toInt(), (color.blue * 255).toInt()
-        )
-        maskFilter = BlurMaskFilter(radio.toPx(), BlurMaskFilter.Blur.NORMAL)
-    }
+    val r = radio.toPx()
     val dy = desplazamientoY.toPx()
-    val caminoNativo = contorno.asAndroidPath()
+    val escala = 0.25f
+    val margen = r * 2f
+    val ancho = ((size.width + margen * 2f) * escala).toInt().coerceAtLeast(1)
+    val alto = ((size.height + margen * 2f) * escala).toInt().coerceAtLeast(1)
+    val mapa = android.graphics.Bitmap.createBitmap(ancho, alto, android.graphics.Bitmap.Config.ALPHA_8)
+    android.graphics.Canvas(mapa).apply {
+        scale(escala, escala)
+        translate(margen, margen)
+        drawPath(
+            contorno.asAndroidPath(),
+            android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                maskFilter = BlurMaskFilter(r, BlurMaskFilter.Blur.NORMAL)
+            }
+        )
+    }
+    val imagen = mapa.asImageBitmap()
+    val destino = IntSize((ancho / escala).roundToInt(), (alto / escala).roundToInt())
+    val origen = IntOffset((-margen).roundToInt(), (-margen + dy).roundToInt())
+    val tinte = ColorFilter.tint(color, BlendMode.SrcIn)
     onDrawBehind {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return@onDrawBehind
-        drawIntoCanvas { lienzo ->
-            lienzo.save()
-            lienzo.clipPath(contorno, ClipOp.Difference)
-            lienzo.nativeCanvas.translate(0f, dy)
-            lienzo.nativeCanvas.drawPath(caminoNativo, pincel)
-            lienzo.restore()
+        clipPath(contorno, ClipOp.Difference) {
+            drawImage(
+                image = imagen,
+                srcOffset = IntOffset.Zero,
+                srcSize = IntSize(ancho, alto),
+                dstOffset = origen,
+                dstSize = destino,
+                colorFilter = tinte,
+                filterQuality = FilterQuality.Low
+            )
         }
     }
 }
@@ -163,6 +192,7 @@ fun Modifier.vidrio(
  * Vidrio que desenfoca lo que pasa por detrás (barras). Sin Haze disponible usa
  * el relleno sólido, así nunca queda texto ilegible.
  */
+@OptIn(ExperimentalHazeApi::class)
 @Composable
 fun Modifier.vidrioDesenfocado(
     forma: Shape,
@@ -183,7 +213,10 @@ fun Modifier.vidrioDesenfocado(
                 noiseFactor = 0.04f,
                 fallbackTint = HazeTint(tinteSolido)
             )
-        )
+        ) {
+            // Desenfoca una copia reducida: mismo aspecto, mucho menos trabajo de GPU.
+            inputScale = HazeInputScale.Auto
+        }
     } else {
         base.drawBehind { drawRect(tinteSolido) }
     }

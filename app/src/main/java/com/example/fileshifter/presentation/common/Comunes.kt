@@ -231,10 +231,15 @@ fun PantallaBase(
     mostrarLogo: Boolean = false,
     acciones: @Composable RowScope.() -> Unit = {},
     barraInferior: (@Composable () -> Unit)? = null,
+    /**
+     * false en pantallas con cámara: el desenfoque no debe capturar la vista
+     * previa (es una superficie del sistema) y las barras usan vidrio sólido.
+     */
+    desenfoque: Boolean = true,
     contenido: @Composable (PaddingValues) -> Unit
 ) {
     SistemaBarras(iconosOscuros = false)
-    val haze = rememberHazeState()
+    val haze = if (desenfoque) rememberHazeState() else null
     val arriba = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + ALTO_BARRA
     val abajo = if (barraInferior != null) {
         WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + ALTO_BARRA_INFERIOR + 20.dp
@@ -245,7 +250,7 @@ fun PantallaBase(
             Box(
                 Modifier
                     .fillMaxSize()
-                    .hazeSource(haze)
+                    .then(if (haze != null) Modifier.hazeSource(haze) else Modifier)
                     .fondoLiquido()
             ) {
                 contenido(PaddingValues(top = arriba, bottom = abajo))
