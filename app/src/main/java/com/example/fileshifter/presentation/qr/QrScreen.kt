@@ -109,7 +109,9 @@ fun QrScreen(navController: NavController) {
                 Icon(Icons.Filled.Settings, contentDescription = "Ajustes", tint = Color.White)
             }
         },
-        barraInferior = { BarraInferior(navController, Screen.Qr.route) }
+        barraInferior = { BarraInferior(navController, Screen.Qr.route) },
+        // La cámara no va dentro del vidrio desenfocado.
+        desenfoque = false
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().imePadding()) {
             TabRow(

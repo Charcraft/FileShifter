@@ -24,6 +24,32 @@ Pendiente de probar en un teléfono antes de etiquetarse como 2.2.0.
   aviso automático sale una vez por versión; en Ajustes → Acerca de se puede
   buscar a mano.
 
+### Corregido
+- **Causa real del cierre al abrir QR / Barras** (confirmada en un Galaxy A52 con
+  Android 14): en la versión de tienda, R8 en modo completo dejaba nulo el
+  componente del lector de ML Kit y `BarcodeScanning.getClient()` lanzaba un
+  `NullPointerException`. Se añadieron reglas de R8 para ML Kit. El OCR del escáner
+  usaba el mismo mecanismo y ahora está verificado en el teléfono.
+- El botón de tomar foto del escáner no tenía nombre para TalkBack.
+- **Cierre al abrir QR / Barras**: la vista previa de la cámara ya no queda dentro
+  del vidrio desenfocado (no se puede capturar una superficie de cámara) y la
+  cámara se apaga en orden: primero el análisis, luego los casos de uso y al
+  final el hilo. Lo mismo para la cámara del escáner.
+- El lector de códigos analiza a 1280×720 (antes, resolución completa) y solo
+  avisa cuando el código cambia.
+
+### Rendimiento
+- Las sombras de vidrio se desenfocan una sola vez por tamaño en un mapa de
+  alfa a 1/4 de resolución, en lugar de en cada fotograma. Ahora también se
+  ven en Android 8.
+- El desenfoque de las barras trabaja sobre una copia reducida (Haze `inputScale`).
+- **Fondo líquido "horneado"**: antes pintaba 4 degradados de pantalla completa en
+  cada fotograma; ahora se dibuja una vez en una imagen a 1/6 y solo se escala.
+- Relleno y velo del vidrio en un solo pase; sin fondos duplicados de ventana y Surface.
+- **Medido en Galaxy A52 (90 Hz)**, mismo recorrido (desplazar Inicio y cambiar de
+  pestañas): fotogramas lentos del 24.5 % al ~10.6 %, fotograma mediano de 32 ms a
+  19 ms y GPU mediana de 17 ms a 10 ms.
+
 ### Cambiado
 - Ajustes ya no muestra la matrícula: ahora hay una tarjeta "Acerca de" con la
   versión y el estado de las actualizaciones.

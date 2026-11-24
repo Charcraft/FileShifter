@@ -47,6 +47,9 @@ class MainActivity : ComponentActivity() {
         animarSalidaDelArranque(arranque)
         // Solo al crear: al girar la pantalla no se vuelven a recibir los mismos archivos.
         if (savedInstanceState == null) EntradaExterna.recibir(intent)
+        // El fondo de la ventana solo hace falta durante el arranque; después las
+        // pantallas lo cubren por completo y pintarlo en cada fotograma es trabajo extra.
+        window.decorView.post { window.setBackgroundDrawable(null) }
         // Actualizaciones a través de Google Play (avisa y descarga en segundo plano).
         GestorActualizaciones(this)
 
@@ -65,9 +68,10 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             FileShifterTheme {
+                // Sin color propio: cada pantalla ya pinta su fondo (evita sobrepintado).
                 Surface(
                     modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
+                    color = androidx.compose.ui.graphics.Color.Transparent
                 ) {
                     val navController = rememberNavController()
                     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {

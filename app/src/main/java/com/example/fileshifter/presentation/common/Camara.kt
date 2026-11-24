@@ -105,6 +105,24 @@ fun CamaraCaptura(
     }
 }
 
+/**
+ * Lo que una cámara enlazada necesita para apagarse en orden: primero se quita
+ * el analizador, luego se desenlazan los casos de uso y al final se apaga el hilo.
+ * (Apagar el hilo mientras la cámara aún envía fotogramas cerraba la app.)
+ */
+private class CamaraActiva {
+    var proveedor: ProcessCameraProvider? = null
+    val casos = mutableListOf<androidx.camera.core.UseCase>()
+    var analisis: ImageAnalysis? = null
+
+    fun liberar(ejecutor: java.util.concurrent.ExecutorService) {
+        runCatching { analisis?.clearAnalyzer() }
+        runCatching { proveedor?.unbind(*casos.toTypedArray()) }
+        casos.clear()
+        ejecutor.shutdown()
+    }
+}
+
 @androidx.annotation.OptIn(markerClass = [ExperimentalGetImage::class])
 @Composable
 fun CamaraCodigos(
@@ -114,26 +132,44 @@ fun CamaraCodigos(
     val ciclo = LocalLifecycleOwner.current
     val ejecutor = remember { Executors.newSingleThreadExecutor() }
     val escaner = remember { BarcodeScanning.getClient() }
+    val activa = remember { CamaraActiva() }
+    val alCodigo = androidx.compose.runtime.rememberUpdatedState(onCodigo)
+    val ultimo = remember { arrayOf<String?>(null) }
 
     DisposableEffect(Unit) {
         onDispose {
+            activa.liberar(ejecutor)
             escaner.close()
-            ejecutor.shutdown()
         }
     }
 
     AndroidView(
         factory = { ctx ->
             PreviewView(ctx).also { vista ->
+                // TextureView: se compone bien dentro de Compose (animaciones y recortes).
+                vista.implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+                vista.scaleType = PreviewView.ScaleType.FILL_CENTER
                 val futuro = ProcessCameraProvider.getInstance(ctx)
                 futuro.addListener({
                     runCatching {
+                        if (ejecutor.isShutdown) return@runCatching
                         val proveedor = futuro.get()
                         val preview = Preview.Builder().build().apply {
                             setSurfaceProvider(vista.surfaceProvider)
                         }
+                        // 1280x720 basta para leer códigos y gasta mucho menos que la resolución completa.
                         val analisis = ImageAnalysis.Builder()
                             .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                            .setResolutionSelector(
+                                androidx.camera.core.resolutionselector.ResolutionSelector.Builder()
+                                    .setResolutionStrategy(
+                                        androidx.camera.core.resolutionselector.ResolutionStrategy(
+                                            android.util.Size(1280, 720),
+                                            androidx.camera.core.resolutionselector.ResolutionStrategy.FALLBACK_RULE_CLOSEST_LOWER_THEN_HIGHER
+                                        )
+                                    )
+                                    .build()
+                            )
                             .build()
                         analisis.setAnalyzer(ejecutor) { proxy ->
                             val media = proxy.image
@@ -141,20 +177,25 @@ fun CamaraCodigos(
                                 proxy.close()
                                 return@setAnalyzer
                             }
-                            val entrada = InputImage.fromMediaImage(media, proxy.imageInfo.rotationDegrees)
-                            escaner.process(entrada)
-                                .addOnSuccessListener { codigos ->
-                                    codigos.firstOrNull()?.rawValue?.let(onCodigo)
-                                }
-                                .addOnCompleteListener { proxy.close() }
+                            runCatching {
+                                val entrada = InputImage.fromMediaImage(media, proxy.imageInfo.rotationDegrees)
+                                escaner.process(entrada)
+                                    .addOnSuccessListener { codigos ->
+                                        val valor = codigos.firstOrNull()?.rawValue
+                                        // Solo se avisa cuando cambia: no recomponer 30 veces por segundo.
+                                        if (valor != null && valor != ultimo[0]) {
+                                            ultimo[0] = valor
+                                            alCodigo.value(valor)
+                                        }
+                                    }
+                                    .addOnCompleteListener { proxy.close() }
+                            }.onFailure { proxy.close() }
                         }
                         proveedor.unbindAll()
-                        proveedor.bindToLifecycle(
-                            ciclo,
-                            CameraSelector.DEFAULT_BACK_CAMERA,
-                            preview,
-                            analisis
-                        )
+                        proveedor.bindToLifecycle(ciclo, CameraSelector.DEFAULT_BACK_CAMERA, preview, analisis)
+                        activa.proveedor = proveedor
+                        activa.analisis = analisis
+                        activa.casos += listOf(preview, analisis)
                     }
                 }, ContextCompat.getMainExecutor(ctx))
             }
@@ -178,8 +219,9 @@ fun CamaraEscanner(
     val ejecutor = remember { Executors.newSingleThreadExecutor() }
     val principal = remember { android.os.Handler(android.os.Looper.getMainLooper()) }
     val ultimoAnalisis = remember { longArrayOf(0L) }
+    val activa = remember { CamaraActiva() }
 
-    DisposableEffect(Unit) { onDispose { ejecutor.shutdown() } }
+    DisposableEffect(Unit) { onDispose { activa.liberar(ejecutor) } }
 
     AndroidView(
         factory = { ctx ->
@@ -241,6 +283,7 @@ fun CamaraEscanner(
                             }
                         }
 
+                        if (ejecutor.isShutdown) return@runCatching
                         proveedor.unbindAll()
                         val camara = proveedor.bindToLifecycle(
                             ciclo,
@@ -249,6 +292,9 @@ fun CamaraEscanner(
                             captura,
                             analisis
                         )
+                        activa.proveedor = proveedor
+                        activa.analisis = analisis
+                        activa.casos += listOf(preview, captura, analisis)
                         onListo(captura, camara)
                     }
                 }, ContextCompat.getMainExecutor(ctx))

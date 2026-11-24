@@ -1,5 +1,7 @@
 package com.example.fileshifter.presentation.scanner
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -480,7 +482,9 @@ private fun PantallaCamara(
                         role = androidx.compose.ui.semantics.Role.Button
                     ) {
                         capturador?.let(onCapturar)
-                    },
+                    }
+                    // Sin nombre, TalkBack solo decía "botón": ahora se anuncia qué hace.
+                    .semantics { contentDescription = "Tomar foto de la página" },
                 contentAlignment = Alignment.Center
             ) {
                 Box(Modifier.size(60.dp).background(Primary, CircleShape))
