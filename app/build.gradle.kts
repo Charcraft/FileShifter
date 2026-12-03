@@ -27,9 +27,9 @@ android {
         minSdk = 26
         targetSdk = 36
         // Versionado: versionCode sube en 1 con cada versión publicada;
-        // versionName sigue semver (ver CHANGELOG.md).
-        versionCode = 9
-        versionName = "2.2.0-beta.1"
+        // versionName usa el formato AA.M.m de la política del curso (ver CHANGELOG.md).
+        versionCode = 10
+        versionName = "26.2.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
