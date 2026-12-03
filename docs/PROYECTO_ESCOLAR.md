@@ -194,7 +194,7 @@ Elementos que se conservan del prototipo:
 
 ## Compilar y ejecutar
 
-Requisitos: Android Studio, Android SDK 35, **JDK 21 para Gradle**.
+Requisitos: Android Studio, Android SDK 37.1, **JDK 21 para Gradle**.
 
 > El daemon de Gradle se fija en Java 21 con
 > `gradle/gradle-daemon-jvm.properties` porque el JDK 25 rompe el procesador
