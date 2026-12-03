@@ -1,8 +1,8 @@
 package com.example.fileshifter.data.source
 
-import com.example.fileshifter.data.model.DatosEntrega
-import com.example.fileshifter.data.model.PlantillaEntrega
-import com.example.fileshifter.data.model.PosicionLogo
+import com.example.fileshifter.domain.model.DatosEntrega
+import com.example.fileshifter.domain.model.PlantillaEntrega
+import com.example.fileshifter.domain.model.PosicionLogo
 import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import kotlin.math.max
 import kotlin.math.min

@@ -3,7 +3,8 @@
 
 # --- Gson (catálogo Crossref) ---
 # Gson llena estos modelos por reflexión usando @SerializedName.
--keep class com.example.fileshifter.data.source.Crossref* { *; }
+-keep class com.example.fileshifter.data.remote.dto.Crossref* { *; }
+-keep interface com.example.fileshifter.data.remote.api.CrossrefApi { *; }
 -keepclassmembers,allowobfuscation class * {
     @com.google.gson.annotations.SerializedName <fields>;
 }

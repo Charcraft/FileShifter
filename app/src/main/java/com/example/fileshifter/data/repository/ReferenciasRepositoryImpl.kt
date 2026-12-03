@@ -1,32 +1,23 @@
 package com.example.fileshifter.data.repository
 
-import com.example.fileshifter.data.local.ReferenciaDao
-import com.example.fileshifter.data.local.ReferenciaEntity
-import com.example.fileshifter.data.model.Referencia
-import com.example.fileshifter.data.source.ClienteReferencias
+import com.example.fileshifter.data.local.dao.ReferenciaDao
+import com.example.fileshifter.data.local.entity.ReferenciaEntity
+import com.example.fileshifter.data.local.entity.aModelo
+import com.example.fileshifter.data.remote.api.ClienteReferencias
+import com.example.fileshifter.data.remote.dto.aModelo
+import com.example.fileshifter.domain.model.Referencia
+import com.example.fileshifter.domain.repository.ReferenciasRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-
-interface ReferenciasRepository {
-    val guardadas: Flow<List<ReferenciaEntity>>
-
-    suspend fun buscar(consulta: String): Result<List<Referencia>>
-
-    suspend fun buscarGuardadas(consulta: String): List<Referencia>
-
-    suspend fun guardar(referencia: Referencia)
-
-    suspend fun eliminar(doi: String)
-
-    suspend fun limpiar()
-}
 
 class ReferenciasRepositoryImpl(
     private val dao: ReferenciaDao
 ) : ReferenciasRepository {
-    override val guardadas: Flow<List<ReferenciaEntity>> = dao.observar()
+    override val guardadas: Flow<List<Referencia>> =
+        dao.observar().map { lista -> lista.map { it.aModelo() } }
 
     override suspend fun buscar(consulta: String): Result<List<Referencia>> =
         withContext(Dispatchers.IO) {
@@ -40,7 +31,7 @@ class ReferenciasRepositoryImpl(
                         campos = ClienteReferencias.CAMPOS
                     )
                     val elementos = respuesta.mensaje?.elementos.orEmpty()
-                    val referencias = elementos.mapNotNull { ClienteReferencias.aReferencia(it) }
+                    val referencias = elementos.mapNotNull { it.aModelo() }
                     return@withContext Result.success(referencias)
                 } catch (e: Exception) {
                     ultimoError = e
@@ -78,12 +69,3 @@ class ReferenciasRepositoryImpl(
         dao.limpiar()
     }
 }
-
-fun ReferenciaEntity.aModelo(): Referencia = Referencia(
-    doi = doi,
-    titulo = titulo,
-    autores = autores,
-    anio = anio,
-    fuente = fuente,
-    tipo = tipo
-)

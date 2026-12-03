@@ -2,31 +2,18 @@ package com.example.fileshifter.presentation.delivery
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.fileshifter.data.model.DatosEntrega
-import com.example.fileshifter.data.model.PlantillaEntrega
-import com.example.fileshifter.data.model.PosicionLogo
-import com.example.fileshifter.data.model.ResultadoConversion
-import com.example.fileshifter.data.local.AjustesRepository
-import com.example.fileshifter.data.local.DatosAlumno
-import com.example.fileshifter.data.repository.DocumentoRepository
-import kotlinx.coroutines.flow.first
+import com.example.fileshifter.domain.model.DatosAlumno
+import com.example.fileshifter.domain.model.DatosEntrega
+import com.example.fileshifter.domain.model.PlantillaEntrega
+import com.example.fileshifter.domain.model.PosicionLogo
+import com.example.fileshifter.domain.repository.AjustesRepository
+import com.example.fileshifter.domain.repository.DocumentoRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-
-data class DeliveryUiState(
-    val plantilla: PlantillaEntrega = PlantillaEntrega.ESCOLAR,
-    val datos: DatosEntrega = DatosEntrega(),
-    val cargando: Boolean = false,
-    val resultado: ResultadoConversion? = null,
-    /** Los datos del alumno vienen de la entrega anterior. */
-    val datosRecordados: Boolean = false
-) {
-    val formularioValido: Boolean
-        get() = datos.nombre.isNotBlank() && datos.titulo.isNotBlank()
-}
 
 class DeliveryViewModel(
     private val repositorio: DocumentoRepository,

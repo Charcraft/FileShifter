@@ -7,11 +7,13 @@ import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.fileshifter.data.local.AppDatabase
-import com.example.fileshifter.data.model.ArchivoSeleccionado
-import com.example.fileshifter.data.model.FormatoSalida
-import com.example.fileshifter.data.model.tipoPorNombre
 import com.example.fileshifter.data.repository.DocumentoRepositoryImpl
-import com.example.fileshifter.data.repository.HistorialRepository
+import com.example.fileshifter.data.repository.HistorialRepositoryImpl
+import com.example.fileshifter.domain.model.ArchivoSeleccionado
+import com.example.fileshifter.domain.model.FormatoSalida
+import com.example.fileshifter.domain.model.tipoPorNombre
+import com.example.fileshifter.domain.repository.HistorialRepository
+import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -22,7 +24,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
 
 /**
  * Pruebas de "cambiar nombre" desde el historial: se renombra el archivo privado,
@@ -42,7 +43,7 @@ class RenombrarE2ETest {
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
             .allowMainThreadQueries()
             .build()
-        historial = HistorialRepository(db.historialDao())
+        historial = HistorialRepositoryImpl(db.historialDao())
         repo = DocumentoRepositoryImpl(context, historial)
 
         // Solo se limpian los archivos que generan estas pruebas, no los del usuario.

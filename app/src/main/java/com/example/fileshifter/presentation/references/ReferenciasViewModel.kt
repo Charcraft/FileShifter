@@ -2,9 +2,8 @@ package com.example.fileshifter.presentation.references
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.fileshifter.data.local.ReferenciaEntity
-import com.example.fileshifter.data.model.Referencia
-import com.example.fileshifter.data.repository.ReferenciasRepository
+import com.example.fileshifter.domain.model.Referencia
+import com.example.fileshifter.domain.repository.ReferenciasRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -13,23 +12,13 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-data class ReferenciasUiState(
-    val consulta: String = "",
-    val cargando: Boolean = false,
-    val resultados: List<Referencia> = emptyList(),
-    val error: String? = null,
-    val sinResultados: Boolean = false,
-    val desdeCache: Boolean = false,
-    val aviso: String? = null
-)
-
 class ReferenciasViewModel(
     private val repositorio: ReferenciasRepository
 ) : ViewModel() {
     private val _estado = MutableStateFlow(ReferenciasUiState())
     val estado: StateFlow<ReferenciasUiState> = _estado.asStateFlow()
 
-    val guardadas: StateFlow<List<ReferenciaEntity>> = repositorio.guardadas.stateIn(
+    val guardadas: StateFlow<List<Referencia>> = repositorio.guardadas.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = emptyList()

@@ -29,9 +29,9 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -54,24 +54,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
-import java.io.File
-import kotlin.math.roundToInt
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import com.example.fileshifter.data.model.ArchivoSeleccionado
-import com.example.fileshifter.data.model.formatearTamano
+import com.example.fileshifter.domain.model.ArchivoSeleccionado
+import com.example.fileshifter.domain.model.formatearTamano
 import com.example.fileshifter.navigation.Screen
 import com.example.fileshifter.presentation.common.BarraAccion
 import com.example.fileshifter.presentation.common.BotonPrincipal
 import com.example.fileshifter.presentation.common.ContenidoResponsive
 import com.example.fileshifter.presentation.common.PantallaBase
+import com.example.fileshifter.presentation.common.RecibirArchivosExternos
 import com.example.fileshifter.presentation.common.Tarjeta
 import com.example.fileshifter.presentation.common.TarjetaResultado
 import com.example.fileshifter.presentation.common.TiraInfo
-import com.example.fileshifter.presentation.common.RecibirArchivosExternos
 import com.example.fileshifter.presentation.common.appViewModel
 import com.example.fileshifter.presentation.common.recordarPermisoCamara
-import com.example.fileshifter.ui.theme.Background
 import com.example.fileshifter.ui.theme.Border
 import com.example.fileshifter.ui.theme.Primary
 import com.example.fileshifter.ui.theme.PrimaryDark
@@ -80,6 +77,8 @@ import com.example.fileshifter.ui.theme.SurfaceMuted
 import com.example.fileshifter.ui.theme.TextMuted
 import com.example.fileshifter.ui.theme.TextPrimary
 import com.example.fileshifter.ui.theme.TextSecondary
+import java.io.File
+import kotlin.math.roundToInt
 
 @Composable
 fun ImageToPdfScreen(navController: NavController) {

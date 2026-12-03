@@ -14,14 +14,18 @@ import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.fileshifter.data.local.AppDatabase
-import com.example.fileshifter.data.model.ArchivoSeleccionado
-import com.example.fileshifter.data.model.tipoPorNombre
 import com.example.fileshifter.data.repository.DocumentoRepositoryImpl
-import com.example.fileshifter.data.repository.HistorialRepository
+import com.example.fileshifter.data.repository.HistorialRepositoryImpl
 import com.example.fileshifter.data.source.PdfEngine
+import com.example.fileshifter.domain.model.ArchivoSeleccionado
+import com.example.fileshifter.domain.model.tipoPorNombre
+import com.example.fileshifter.domain.repository.HistorialRepository
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.common.InputImage
+import java.io.File
+import java.security.MessageDigest
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -31,9 +35,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
-import java.security.MessageDigest
-import java.util.concurrent.TimeUnit
 
 @RunWith(AndroidJUnit4::class)
 class FlujoDocumentosE2ETest {
@@ -48,7 +49,7 @@ class FlujoDocumentosE2ETest {
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
             .allowMainThreadQueries()
             .build()
-        historial = HistorialRepository(db.historialDao())
+        historial = HistorialRepositoryImpl(db.historialDao())
         repo = DocumentoRepositoryImpl(context, historial)
     }
 

@@ -1,9 +1,5 @@
 package com.example.fileshifter.presentation.scanner
 
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import android.Manifest
-import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.ImageCapture
@@ -14,10 +10,10 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -52,7 +48,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -71,21 +66,19 @@ import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import com.example.fileshifter.data.source.Cuadrilatero
-import com.example.fileshifter.data.source.FiltroEscaneo
-import com.example.fileshifter.data.source.Punto
+import com.example.fileshifter.domain.model.FiltroEscaneo
+import com.example.fileshifter.domain.model.Punto
 import com.example.fileshifter.navigation.Screen
 import com.example.fileshifter.presentation.common.BarraAccion
-import com.example.fileshifter.ui.theme.fondoLiquido
 import com.example.fileshifter.presentation.common.BarraSuperior
 import com.example.fileshifter.presentation.common.BorradorTexto
 import com.example.fileshifter.presentation.common.BotonPrincipal
@@ -99,7 +92,6 @@ import com.example.fileshifter.presentation.common.recordarPermisoCamara
 import com.example.fileshifter.presentation.common.tomarFoto
 import com.example.fileshifter.ui.theme.AmberBg
 import com.example.fileshifter.ui.theme.AmberText
-import com.example.fileshifter.ui.theme.Background
 import com.example.fileshifter.ui.theme.CameraBar
 import com.example.fileshifter.ui.theme.CameraDark
 import com.example.fileshifter.ui.theme.Primary
@@ -107,10 +99,10 @@ import com.example.fileshifter.ui.theme.PrimaryDark
 import com.example.fileshifter.ui.theme.TextMuted
 import com.example.fileshifter.ui.theme.TextPrimary
 import com.example.fileshifter.ui.theme.TextSecondary
+import com.example.fileshifter.ui.theme.fondoLiquido
 import java.io.File
 import java.util.concurrent.Executors
 import kotlin.math.hypot
-import kotlin.math.max
 import kotlin.math.min
 
 @Composable

@@ -1,6 +1,7 @@
 package com.example.fileshifter.presentation.home
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -28,27 +29,29 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Spellcheck
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import com.example.fileshifter.data.local.HistorialEntity
-import com.example.fileshifter.data.model.formatearTamano
+import com.example.fileshifter.data.source.Archivos
+import com.example.fileshifter.domain.model.RegistroHistorial
+import com.example.fileshifter.domain.model.formatearTamano
 import com.example.fileshifter.navigation.Screen
 import com.example.fileshifter.presentation.common.BarraInferior
 import com.example.fileshifter.presentation.common.ChipIcono
@@ -65,19 +68,13 @@ import com.example.fileshifter.presentation.common.formatearFecha
 import com.example.fileshifter.presentation.common.iconoDeArchivo
 import com.example.fileshifter.presentation.common.navegarA
 import com.example.fileshifter.ui.theme.Border
-import com.example.fileshifter.ui.theme.Surface
+import com.example.fileshifter.ui.theme.Primary
 import com.example.fileshifter.ui.theme.TextMuted
 import com.example.fileshifter.ui.theme.TextPrimary
 import com.example.fileshifter.ui.theme.TextSecondary
-import com.example.fileshifter.ui.theme.Primary
 import com.example.fileshifter.ui.theme.aparecer
 import com.example.fileshifter.ui.theme.escalaAlPresionar
 import com.example.fileshifter.ui.theme.vidrio
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.material3.ripple
-import androidx.compose.runtime.remember
-import androidx.compose.ui.semantics.Role
 
 private data class Herramienta(
     val titulo: String,
@@ -89,7 +86,8 @@ private data class Herramienta(
 @Composable
 fun HomeScreen(navController: NavController) {
     val vm: HomeViewModel = appViewModel { HomeViewModel(it.historialRepository, it.documentoRepository) }
-    val recientes by vm.recientes.collectAsStateWithLifecycle()
+    val estado by vm.estado.collectAsStateWithLifecycle()
+    val recientes = estado.recientes
     val contexto = LocalContext.current
 
     val herramientas = listOf(
@@ -233,7 +231,7 @@ private fun TarjetaHerramienta(
 
 @Composable
 private fun FilaReciente(
-    item: HistorialEntity,
+    item: RegistroHistorial,
     onCompartir: () -> Unit,
     onEliminar: () -> Unit
 ) {

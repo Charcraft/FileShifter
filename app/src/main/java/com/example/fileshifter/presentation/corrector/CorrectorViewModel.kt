@@ -3,7 +3,7 @@ package com.example.fileshifter.presentation.corrector
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.fileshifter.domain.CorrectorOrtografico
-import com.example.fileshifter.domain.Sugerencia
+import com.example.fileshifter.domain.model.Sugerencia
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,13 +12,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-data class CorrectorUiState(
-    val texto: String = "",
-    val sugerencias: List<Sugerencia> = emptyList(),
-    val revisado: Boolean = false,
-    val revisando: Boolean = false
-)
 
 /** La revisión corre fuera del hilo principal: un DOCX largo no congela la pantalla. */
 class CorrectorViewModel : ViewModel() {

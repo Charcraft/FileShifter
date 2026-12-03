@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
@@ -32,7 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import com.example.fileshifter.data.model.formatearTamano
+import com.example.fileshifter.domain.model.formatearTamano
 import com.example.fileshifter.navigation.Screen
 import com.example.fileshifter.presentation.common.BarraAccion
 import com.example.fileshifter.presentation.common.BotonPrincipal
@@ -40,9 +39,9 @@ import com.example.fileshifter.presentation.common.ContenidoResponsive
 import com.example.fileshifter.presentation.common.FilaArchivo
 import com.example.fileshifter.presentation.common.Migas
 import com.example.fileshifter.presentation.common.PantallaBase
+import com.example.fileshifter.presentation.common.RecibirArchivosExternos
 import com.example.fileshifter.presentation.common.Tarjeta
 import com.example.fileshifter.presentation.common.TarjetaResultado
-import com.example.fileshifter.presentation.common.RecibirArchivosExternos
 import com.example.fileshifter.presentation.common.appViewModel
 import com.example.fileshifter.presentation.common.iconoDeArchivo
 import com.example.fileshifter.presentation.settings.SettingsViewModel
@@ -51,7 +50,6 @@ import com.example.fileshifter.ui.theme.Border
 import com.example.fileshifter.ui.theme.Primary
 import com.example.fileshifter.ui.theme.PrimaryDark
 import com.example.fileshifter.ui.theme.PrimaryLight
-import com.example.fileshifter.ui.theme.TextMuted
 import com.example.fileshifter.ui.theme.TextPrimary
 import com.example.fileshifter.ui.theme.TextSecondary
 
@@ -63,7 +61,8 @@ fun ConvertScreen(navController: NavController) {
     val ajustesVm: SettingsViewModel = appViewModel {
         SettingsViewModel(it.ajustesRepository, it.historialRepository, it.carpetaSalida)
     }
-    val ajustes by ajustesVm.ajustes.collectAsStateWithLifecycle()
+    val ajustesEstado by ajustesVm.estado.collectAsStateWithLifecycle()
+    val ajustes = ajustesEstado.ajustes
 
     LaunchedEffect(estado.resultado) {
         val resultado = estado.resultado

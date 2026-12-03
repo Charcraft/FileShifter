@@ -1,4 +1,4 @@
-﻿package com.example.fileshifter.data.source
+package com.example.fileshifter.data.source
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -6,11 +6,11 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix as MatrizAndroid
 import android.net.Uri
 import androidx.exifinterface.media.ExifInterface
-import com.example.fileshifter.data.model.DatosEntrega
-import com.example.fileshifter.data.model.InfoPdf
-import com.example.fileshifter.data.model.OpcionesEdicion
-import com.example.fileshifter.data.model.PlantillaEntrega
-import com.example.fileshifter.data.model.TipoEdicion
+import com.example.fileshifter.domain.model.DatosEntrega
+import com.example.fileshifter.domain.model.InfoPdf
+import com.example.fileshifter.domain.model.OpcionesEdicion
+import com.example.fileshifter.domain.model.PlantillaEntrega
+import com.example.fileshifter.domain.model.TipoEdicion
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.cos.COSBase
 import com.tom_roush.pdfbox.io.MemoryUsageSetting

@@ -2,10 +2,11 @@ package com.example.fileshifter.presentation.qr
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.fileshifter.data.local.HistorialEntity
-import com.example.fileshifter.data.repository.DocumentoRepository
-import com.example.fileshifter.data.repository.HistorialRepository
 import com.example.fileshifter.data.source.OcrService
+import com.example.fileshifter.domain.model.RegistroHistorial
+import com.example.fileshifter.domain.repository.DocumentoRepository
+import com.example.fileshifter.domain.repository.HistorialRepository
+import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -13,17 +14,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.io.File
-
-data class QrUiState(
-    val texto: String = "",
-    val esQr: Boolean = true,
-    val generando: Boolean = false,
-    val rutaGenerada: String? = null,
-    val escaneado: String? = null,
-    val leyendoGaleria: Boolean = false,
-    val error: String? = null
-)
 
 class QrViewModel(
     private val repositorio: DocumentoRepository,
@@ -33,7 +23,7 @@ class QrViewModel(
     private val _estado = MutableStateFlow(QrUiState())
     val estado: StateFlow<QrUiState> = _estado.asStateFlow()
 
-    val codigos: StateFlow<List<HistorialEntity>> = historial.historial.stateIn(
+    val codigos: StateFlow<List<RegistroHistorial>> = historial.historial.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = emptyList()

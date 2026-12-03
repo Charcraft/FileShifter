@@ -1,7 +1,4 @@
-package com.example.fileshifter.data.source
-
-/** Punto en coordenadas de imagen (píxeles o normalizado 0..1). */
-data class Punto(val x: Float, val y: Float)
+package com.example.fileshifter.domain.model
 
 /**
  * Las cuatro esquinas de una hoja, en orden: superior izquierda, superior derecha,
@@ -72,18 +69,5 @@ data class Cuadrilatero(
             Punto(1f - margen, 1f - margen * 1.6f),
             Punto(margen, 1f - margen * 1.6f)
         )
-    }
-}
-
-/** Estilos de escaneo disponibles en el editor. */
-enum class FiltroEscaneo(val etiqueta: String, val descripcion: String) {
-    ORIGINAL("Original", "Solo recorta y endereza"),
-    MEJORADO("Mejorado", "Blanquea el papel y resalta el texto"),
-    GRIS("Grises", "Escala de grises con papel limpio"),
-    BLANCO_NEGRO("B/N", "Texto negro, fondo blanco");
-
-    companion object {
-        fun desdeNombre(nombre: String?): FiltroEscaneo =
-            entries.firstOrNull { it.name == nombre } ?: MEJORADO
     }
 }

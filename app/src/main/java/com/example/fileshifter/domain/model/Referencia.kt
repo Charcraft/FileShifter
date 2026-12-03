@@ -1,4 +1,4 @@
-package com.example.fileshifter.data.model
+package com.example.fileshifter.domain.model
 
 data class Referencia(
     val doi: String,

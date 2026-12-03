@@ -32,11 +32,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.fileshifter.data.model.DatosEntrega
-import com.example.fileshifter.data.model.PlantillaEntrega
-import com.example.fileshifter.data.model.PosicionLogo
 import com.example.fileshifter.data.source.PdfEngine
 import com.example.fileshifter.data.source.PortadaLayoutBuilder
+import com.example.fileshifter.domain.model.DatosEntrega
+import com.example.fileshifter.domain.model.PlantillaEntrega
+import com.example.fileshifter.domain.model.PosicionLogo
 import com.example.fileshifter.ui.theme.Border
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

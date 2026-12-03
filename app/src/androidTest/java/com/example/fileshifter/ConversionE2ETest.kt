@@ -6,12 +6,15 @@ import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.fileshifter.data.local.AppDatabase
-import com.example.fileshifter.data.model.ArchivoSeleccionado
-import com.example.fileshifter.data.model.FormatoSalida
-import com.example.fileshifter.data.model.TipoDocumento
 import com.example.fileshifter.data.repository.DocumentoRepositoryImpl
-import com.example.fileshifter.data.repository.HistorialRepository
+import com.example.fileshifter.data.repository.HistorialRepositoryImpl
 import com.example.fileshifter.data.source.PdfEngine
+import com.example.fileshifter.domain.model.ArchivoSeleccionado
+import com.example.fileshifter.domain.model.FormatoSalida
+import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -19,10 +22,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
-import java.util.zip.ZipEntry
-import java.util.zip.ZipFile
-import java.util.zip.ZipOutputStream
 
 @RunWith(AndroidJUnit4::class)
 class ConversionE2ETest {
@@ -43,7 +42,7 @@ class ConversionE2ETest {
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
             .allowMainThreadQueries()
             .build()
-        repo = DocumentoRepositoryImpl(context, HistorialRepository(db.historialDao()))
+        repo = DocumentoRepositoryImpl(context, HistorialRepositoryImpl(db.historialDao()))
     }
 
     @After
@@ -62,7 +61,7 @@ class ConversionE2ETest {
             uri = Uri.fromFile(archivo).toString(),
             nombre = nombre,
             tamanoBytes = archivo.length(),
-            tipo = com.example.fileshifter.data.model.tipoPorNombre(nombre)
+            tipo = com.example.fileshifter.domain.model.tipoPorNombre(nombre)
         )
 
     private fun archivoDocx(nombre: String, texto: String): ArchivoSeleccionado {

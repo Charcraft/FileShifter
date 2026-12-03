@@ -1,12 +1,6 @@
 package com.example.fileshifter.domain
 
-data class Sugerencia(
-    val inicio: Int,
-    val fin: Int,
-    val original: String,
-    val correccion: String,
-    val motivo: String
-)
+import com.example.fileshifter.domain.model.Sugerencia
 
 /**
  * Corrector offline basado en reglas. Prefiere callar antes que marcar una

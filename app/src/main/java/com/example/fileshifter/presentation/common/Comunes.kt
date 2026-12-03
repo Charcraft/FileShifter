@@ -75,9 +75,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -101,8 +101,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.example.fileshifter.R
-import com.example.fileshifter.data.model.ResultadoConversion
 import com.example.fileshifter.data.source.Archivos
+import com.example.fileshifter.domain.model.ResultadoConversion
 import com.example.fileshifter.navigation.Screen
 import com.example.fileshifter.presentation.settings.SettingsViewModel
 import com.example.fileshifter.presentation.visor.VisorActivity
@@ -843,9 +843,10 @@ fun TarjetaResultado(
     onEntrega: (() -> Unit)? = null
 ) {
     val contexto = LocalContext.current
-    val ajustes by appViewModel {
+    val ajustesEstado by appViewModel {
         SettingsViewModel(it.ajustesRepository, it.historialRepository, it.carpetaSalida)
-    }.ajustes.collectAsStateWithLifecycle()
+    }.estado.collectAsStateWithLifecycle()
+    val ajustes = ajustesEstado.ajustes
     val mostrarCorrector = onCorregir != null && ajustes.sugerirCorrector && !ajustes.noPreguntarMas
     val mostrarEntrega = onEntrega != null && ajustes.sugerirEntrega && !ajustes.noPreguntarMas
     val mostrarValidador = onValidar != null && ajustes.sugerirValidador && !ajustes.noPreguntarMas

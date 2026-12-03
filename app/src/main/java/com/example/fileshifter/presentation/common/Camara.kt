@@ -213,7 +213,7 @@ fun CamaraCodigos(
 fun CamaraEscanner(
     modifier: Modifier = Modifier,
     onListo: (ImageCapture, androidx.camera.core.Camera) -> Unit,
-    onBordes: (com.example.fileshifter.data.source.Cuadrilatero?) -> Unit
+    onBordes: (com.example.fileshifter.domain.model.Cuadrilatero?) -> Unit
 ) {
     val ciclo = LocalLifecycleOwner.current
     val ejecutor = remember { Executors.newSingleThreadExecutor() }
@@ -247,7 +247,7 @@ fun CamaraEscanner(
                             .build()
 
                         analisis.setAnalyzer(ejecutor) { proxy ->
-                            var detectado: com.example.fileshifter.data.source.Cuadrilatero? = null
+                            var detectado: com.example.fileshifter.domain.model.Cuadrilatero? = null
                             try {
                                 val ahora = System.currentTimeMillis()
                                 if (ahora - ultimoAnalisis[0] < 260) return@setAnalyzer

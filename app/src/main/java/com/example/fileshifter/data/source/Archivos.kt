@@ -8,9 +8,9 @@ import android.os.Environment
 import android.provider.MediaStore
 import android.provider.OpenableColumns
 import androidx.core.content.FileProvider
-import com.example.fileshifter.data.model.ArchivoSeleccionado
-import com.example.fileshifter.data.model.TipoDocumento
-import com.example.fileshifter.data.model.tipoPorNombre
+import com.example.fileshifter.domain.model.ArchivoSeleccionado
+import com.example.fileshifter.domain.model.TipoDocumento
+import com.example.fileshifter.domain.model.tipoPorNombre
 import java.io.File
 import java.io.FileOutputStream
 import java.nio.ByteBuffer

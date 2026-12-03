@@ -1,7 +1,6 @@
 package com.example.fileshifter.presentation.validator
 
 import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -46,7 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import com.example.fileshifter.data.model.Semaforo
+import com.example.fileshifter.domain.model.Semaforo
 import com.example.fileshifter.presentation.common.BarraAccion
 import com.example.fileshifter.presentation.common.BotonPrincipal
 import com.example.fileshifter.presentation.common.BotonSecundario
@@ -58,7 +57,6 @@ import com.example.fileshifter.presentation.common.appViewModel
 import com.example.fileshifter.ui.theme.Amber
 import com.example.fileshifter.ui.theme.AmberBg
 import com.example.fileshifter.ui.theme.AmberText
-import com.example.fileshifter.ui.theme.Background
 import com.example.fileshifter.ui.theme.Border
 import com.example.fileshifter.ui.theme.Primary
 import com.example.fileshifter.ui.theme.PrimaryDark

@@ -1,19 +1,21 @@
-package com.example.fileshifter.data.local
+package com.example.fileshifter.data.repository
 
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
-import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import com.example.fileshifter.data.model.AjustesFlujo
+import com.example.fileshifter.domain.model.AjustesFlujo
+import com.example.fileshifter.domain.model.DatosAlumno
+import com.example.fileshifter.domain.repository.AjustesRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "fileshifter_ajustes")
 
-class AjustesRepository(private val context: Context) {
+class AjustesRepositoryImpl(private val context: Context) : AjustesRepository {
     private object Claves {
         val CORRECTOR = booleanPreferencesKey("sugerir_corrector")
         val ENTREGA = booleanPreferencesKey("sugerir_entrega")
@@ -27,7 +29,7 @@ class AjustesRepository(private val context: Context) {
         val ALUMNO_DOCENTE = stringPreferencesKey("alumno_docente")
     }
 
-    val ajustes: Flow<AjustesFlujo> = context.dataStore.data.map { prefs ->
+    override val ajustes: Flow<AjustesFlujo> = context.dataStore.data.map { prefs ->
         AjustesFlujo(
             sugerirCorrector = prefs[Claves.CORRECTOR] ?: true,
             sugerirEntrega = prefs[Claves.ENTREGA] ?: true,
@@ -36,18 +38,18 @@ class AjustesRepository(private val context: Context) {
         )
     }
 
-    suspend fun setSugerirCorrector(valor: Boolean) = guardar(Claves.CORRECTOR, valor)
-    suspend fun setSugerirEntrega(valor: Boolean) = guardar(Claves.ENTREGA, valor)
-    suspend fun setSugerirValidador(valor: Boolean) = guardar(Claves.VALIDADOR, valor)
-    suspend fun setNoPreguntarMas(valor: Boolean) = guardar(Claves.NO_PREGUNTAR, valor)
+    override suspend fun setSugerirCorrector(valor: Boolean) = guardar(Claves.CORRECTOR, valor)
+    override suspend fun setSugerirEntrega(valor: Boolean) = guardar(Claves.ENTREGA, valor)
+    override suspend fun setSugerirValidador(valor: Boolean) = guardar(Claves.VALIDADOR, valor)
+    override suspend fun setNoPreguntarMas(valor: Boolean) = guardar(Claves.NO_PREGUNTAR, valor)
 
     /** La bienvenida se muestra solo la primera vez. */
-    val bienvenidaVista: Flow<Boolean> = context.dataStore.data.map { it[Claves.BIENVENIDA] ?: false }
+    override val bienvenidaVista: Flow<Boolean> = context.dataStore.data.map { it[Claves.BIENVENIDA] ?: false }
 
-    suspend fun marcarBienvenidaVista() = guardar(Claves.BIENVENIDA, true)
+    override suspend fun marcarBienvenidaVista() = guardar(Claves.BIENVENIDA, true)
 
     /** Datos del alumno para el Modo Entrega: se guardan solo en este teléfono. */
-    val datosAlumno: Flow<DatosAlumno> = context.dataStore.data.map { p ->
+    override val datosAlumno: Flow<DatosAlumno> = context.dataStore.data.map { p ->
         DatosAlumno(
             nombre = p[Claves.ALUMNO_NOMBRE].orEmpty(),
             matricula = p[Claves.ALUMNO_MATRICULA].orEmpty(),
@@ -57,7 +59,7 @@ class AjustesRepository(private val context: Context) {
         )
     }
 
-    suspend fun guardarDatosAlumno(datos: DatosAlumno) {
+    override suspend fun guardarDatosAlumno(datos: DatosAlumno) {
         context.dataStore.edit { p ->
             p[Claves.ALUMNO_NOMBRE] = datos.nombre.trim()
             p[Claves.ALUMNO_MATRICULA] = datos.matricula.trim()
@@ -67,7 +69,7 @@ class AjustesRepository(private val context: Context) {
         }
     }
 
-    suspend fun olvidarDatosAlumno() {
+    override suspend fun olvidarDatosAlumno() {
         context.dataStore.edit { p ->
             listOf(Claves.ALUMNO_NOMBRE, Claves.ALUMNO_MATRICULA, Claves.ALUMNO_INSTITUCION,
                 Claves.ALUMNO_CARRERA, Claves.ALUMNO_DOCENTE).forEach { p.remove(it) }
@@ -77,15 +79,4 @@ class AjustesRepository(private val context: Context) {
     private suspend fun guardar(clave: Preferences.Key<Boolean>, valor: Boolean) {
         context.dataStore.edit { prefs -> prefs[clave] = valor }
     }
-}
-
-/** Lo que se repite en cada portada; el título y la materia cambian cada vez. */
-data class DatosAlumno(
-    val nombre: String = "",
-    val matricula: String = "",
-    val institucion: String = "",
-    val carrera: String = "",
-    val docente: String = ""
-) {
-    val vacio: Boolean get() = listOf(nombre, matricula, institucion, carrera, docente).all { it.isBlank() }
 }

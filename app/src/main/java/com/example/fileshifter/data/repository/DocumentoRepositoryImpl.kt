@@ -2,21 +2,6 @@ package com.example.fileshifter.data.repository
 
 import android.content.Context
 import android.net.Uri
-import com.example.fileshifter.data.local.HistorialDao
-import com.example.fileshifter.data.local.HistorialEntity
-import com.example.fileshifter.data.model.ArchivoSeleccionado
-import com.example.fileshifter.data.model.Chequeo
-import com.example.fileshifter.data.model.DatosEntrega
-import com.example.fileshifter.data.model.FormatoSalida
-import com.example.fileshifter.data.model.InfoPdf
-import com.example.fileshifter.data.model.OpcionesEdicion
-import com.example.fileshifter.data.model.PlantillaEntrega
-import com.example.fileshifter.data.model.ReporteValidacion
-import com.example.fileshifter.data.model.ResultadoConversion
-import com.example.fileshifter.data.model.Semaforo
-import com.example.fileshifter.data.model.TipoDocumento
-import com.example.fileshifter.data.model.TipoEdicion
-import com.example.fileshifter.data.model.formatearTamano
 import com.example.fileshifter.data.source.Archivos
 import com.example.fileshifter.data.source.CacheVisor
 import com.example.fileshifter.data.source.ErrorPdf
@@ -24,91 +9,29 @@ import com.example.fileshifter.data.source.GeneradorCodigos
 import com.example.fileshifter.data.source.OfficeTextExtractor
 import com.example.fileshifter.data.source.OfficeWriter
 import com.example.fileshifter.data.source.PdfEngine
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.withContext
+import com.example.fileshifter.domain.model.ArchivoSeleccionado
+import com.example.fileshifter.domain.model.Chequeo
+import com.example.fileshifter.domain.model.DatosEntrega
+import com.example.fileshifter.domain.model.FormatoSalida
+import com.example.fileshifter.domain.model.InfoPdf
+import com.example.fileshifter.domain.model.OpcionesEdicion
+import com.example.fileshifter.domain.model.PlantillaEntrega
+import com.example.fileshifter.domain.model.RegistroHistorial
+import com.example.fileshifter.domain.model.ReporteValidacion
+import com.example.fileshifter.domain.model.ResultadoConversion
+import com.example.fileshifter.domain.model.Semaforo
+import com.example.fileshifter.domain.model.TipoDocumento
+import com.example.fileshifter.domain.model.TipoEdicion
+import com.example.fileshifter.domain.model.formatearTamano
+import com.example.fileshifter.domain.repository.DocumentoRepository
+import com.example.fileshifter.domain.repository.HistorialRepository
 import java.io.File
 import java.security.MessageDigest
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private fun avisoDocumentos(publicado: Boolean): String =
     if (publicado) " También quedó en Documentos/FileShifter." else ""
-
-/**
- * Convierte cualquier error en un mensaje que se puede mostrar al usuario. Los
- * errores propios (ErrorPdf, require, error) ya traen un texto claro; los demás
- * son fallos internos y no se muestran crudos.
- */
-internal fun mensajeDe(error: Throwable): String = when (error) {
-    is ErrorPdf -> error.message.orEmpty()
-    is OutOfMemoryError -> "No hay memoria suficiente para este archivo. Prueba con uno más pequeño."
-    is SecurityException -> "No hay permiso para leer ese archivo. Vuelve a elegirlo."
-    is java.io.FileNotFoundException -> "El archivo ya no existe o se movió."
-    is IllegalArgumentException, is IllegalStateException ->
-        error.message?.takeIf { it.isNotBlank() } ?: "No se pudo completar la operación."
-    else -> "Ocurrió un problema inesperado al procesar el archivo."
-}
-
-class HistorialRepository(private val dao: HistorialDao) {
-    val historial: Flow<List<HistorialEntity>> = dao.observarTodo()
-
-    suspend fun registrar(
-        nombre: String,
-        ruta: String,
-        operacion: String,
-        tamanoBytes: Long,
-        tipoMime: String,
-        publica: String? = null
-    ) = withContext(Dispatchers.IO) {
-        dao.insertar(
-            HistorialEntity(
-                nombre = nombre,
-                ruta = ruta,
-                operacion = operacion,
-                tamanoBytes = tamanoBytes,
-                tipoMime = tipoMime,
-                creadoEn = System.currentTimeMillis(),
-                publica = publica
-            )
-        )
-    }
-
-    fun recientes(cantidad: Int): Flow<List<HistorialEntity>> = dao.observarRecientes(cantidad)
-
-    suspend fun todos(): List<HistorialEntity> = withContext(Dispatchers.IO) { dao.todos() }
-
-    suspend fun eliminar(id: Long) = withContext(Dispatchers.IO) { dao.eliminar(id) }
-
-    suspend fun actualizarNombre(id: Long, nombre: String, ruta: String, publica: String?) =
-        withContext(Dispatchers.IO) { dao.actualizarNombre(id, nombre, ruta, publica) }
-
-    suspend fun limpiar() = withContext(Dispatchers.IO) { dao.limpiar() }
-}
-
-interface DocumentoRepository {
-    suspend fun describir(uris: List<String>): List<ArchivoSeleccionado>
-    suspend fun imagenesAPdf(uris: List<String>, unir: Boolean, calidad: Int): ResultadoConversion
-    suspend fun convertir(archivos: List<ArchivoSeleccionado>, objetivo: FormatoSalida): ResultadoConversion
-    suspend fun editarPdf(tipo: TipoEdicion, uris: List<String>, opciones: OpcionesEdicion): ResultadoConversion
-    suspend fun crearEntregaPdf(plantilla: PlantillaEntrega, datos: DatosEntrega): ResultadoConversion
-    suspend fun validar(archivo: ArchivoSeleccionado): ReporteValidacion
-    suspend fun textoDe(archivo: ArchivoSeleccionado): String
-    suspend fun copiarTemporal(uri: String, nombre: String): File
-    suspend fun textoAPdf(texto: String, titulo: String): ResultadoConversion
-    suspend fun escaneoAPdf(rutas: List<String>): ResultadoConversion
-    suspend fun generarCodigo(texto: String, esQr: Boolean): File
-
-    /** Cambia el nombre del archivo (copia privada, copia publica y registro). */
-    suspend fun renombrar(registro: HistorialEntity, nuevoNombre: String): ResultadoConversion
-
-    /**
-     * Quita el registro y borra la copia privada. Si [borrarPublica] es true,
-     * también se borra la copia de Documentos/FileShifter.
-     */
-    suspend fun eliminar(registro: HistorialEntity, borrarPublica: Boolean)
-
-    /** Vacía el historial y la carpeta privada; las copias en Documentos se conservan. */
-    suspend fun eliminarTodo()
-}
 
 class DocumentoRepositoryImpl(
     private val context: Context,
@@ -392,7 +315,7 @@ class DocumentoRepositoryImpl(
         }
 
     override suspend fun renombrar(
-        registro: HistorialEntity,
+        registro: RegistroHistorial,
         nuevoNombre: String
     ): ResultadoConversion = withContext(Dispatchers.IO) {
         runCatching {
@@ -432,7 +355,7 @@ class DocumentoRepositoryImpl(
         }
     }
 
-    override suspend fun eliminar(registro: HistorialEntity, borrarPublica: Boolean) =
+    override suspend fun eliminar(registro: RegistroHistorial, borrarPublica: Boolean) =
         withContext(Dispatchers.IO) {
             val archivo = File(registro.ruta)
             // Solo se borran archivos de la carpeta propia de la app.

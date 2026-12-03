@@ -1,25 +1,14 @@
 package com.example.fileshifter.presentation.validator
 
-import android.graphics.Bitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.fileshifter.data.model.ArchivoSeleccionado
-import com.example.fileshifter.data.model.ReporteValidacion
-import com.example.fileshifter.data.repository.DocumentoRepository
 import com.example.fileshifter.data.source.GeneradorCodigos
+import com.example.fileshifter.domain.repository.DocumentoRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-
-data class ValidatorUiState(
-    val archivo: ArchivoSeleccionado? = null,
-    val reporte: ReporteValidacion? = null,
-    val qr: Bitmap? = null,
-    val analizando: Boolean = false,
-    val error: String? = null
-)
 
 class ValidatorViewModel(private val repositorio: DocumentoRepository) : ViewModel() {
     private val _estado = MutableStateFlow(ValidatorUiState())

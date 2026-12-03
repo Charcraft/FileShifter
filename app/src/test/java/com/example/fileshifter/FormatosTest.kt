@@ -1,8 +1,8 @@
 package com.example.fileshifter
 
-import com.example.fileshifter.data.model.FormatoSalida
-import com.example.fileshifter.data.model.TipoDocumento
-import com.example.fileshifter.data.model.salidasCompatibles
+import com.example.fileshifter.domain.model.FormatoSalida
+import com.example.fileshifter.domain.model.TipoDocumento
+import com.example.fileshifter.domain.model.salidasCompatibles
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

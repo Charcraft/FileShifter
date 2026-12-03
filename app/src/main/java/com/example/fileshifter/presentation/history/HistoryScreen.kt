@@ -2,11 +2,10 @@ package com.example.fileshifter.presentation.history
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,13 +19,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.Checkbox
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -48,9 +45,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import com.example.fileshifter.data.local.HistorialEntity
-import com.example.fileshifter.data.model.formatearTamano
 import com.example.fileshifter.data.source.CacheVisor
+import com.example.fileshifter.domain.model.RegistroHistorial
+import com.example.fileshifter.domain.model.formatearTamano
 import com.example.fileshifter.navigation.Screen
 import com.example.fileshifter.presentation.common.BarraInferior
 import com.example.fileshifter.presentation.common.CampoTexto
@@ -73,9 +70,9 @@ import com.example.fileshifter.ui.theme.PrimaryLight
 import com.example.fileshifter.ui.theme.TextMuted
 import com.example.fileshifter.ui.theme.TextPrimary
 import com.example.fileshifter.ui.theme.TextSecondary
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.File
 
 private val FILTROS = listOf("Todos", "PDF", "IMG", "QR", "DOC", "XLS")
 
@@ -84,14 +81,15 @@ fun HistoryScreen(navController: NavController) {
     val vm: HistoryViewModel = appViewModel {
         HistoryViewModel(it.historialRepository, it.documentoRepository)
     }
-    val historial by vm.historial.collectAsStateWithLifecycle()
-    val aviso by vm.aviso.collectAsStateWithLifecycle()
+    val estado by vm.estado.collectAsStateWithLifecycle()
+    val historial = estado.historial
+    val aviso = estado.aviso
     val contexto = LocalContext.current
     var confirmarLimpiar by remember { mutableStateOf(false) }
     var filtro by remember { mutableStateOf("Todos") }
-    var editando by remember { mutableStateOf<HistorialEntity?>(null) }
+    var editando by remember { mutableStateOf<RegistroHistorial?>(null) }
     var nombreNuevo by remember { mutableStateOf("") }
-    var borrando by remember { mutableStateOf<HistorialEntity?>(null) }
+    var borrando by remember { mutableStateOf<RegistroHistorial?>(null) }
     var busqueda by rememberSaveable { mutableStateOf("") }
 
     val consulta = sinAcentos(busqueda.trim())
@@ -331,7 +329,7 @@ fun HistoryScreen(navController: NavController) {
 
 @Composable
 private fun FilaHistorial(
-    item: HistorialEntity,
+    item: RegistroHistorial,
     onVer: () -> Unit,
     onRenombrar: () -> Unit,
     onCompartir: () -> Unit,
@@ -391,7 +389,7 @@ private fun FilaHistorial(
  * o el tipo no se puede dibujar, se queda el icono de siempre.
  */
 @Composable
-private fun MiniaturaHistorial(item: HistorialEntity) {
+private fun MiniaturaHistorial(item: RegistroHistorial) {
     val contexto = LocalContext.current
     val mapa by produceState<Bitmap?>(initialValue = null, item.id, item.ruta) {
         value = withContext(Dispatchers.IO) {
