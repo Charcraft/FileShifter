@@ -1,18 +1,42 @@
 # Changelog
 
 Todos los cambios importantes de FileShifter se anotan aquí.
-El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y el
-proyecto usa [versionado semántico](https://semver.org/lang/es/):
+El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). Desde la
+26.2.1 las versiones usan el formato **AA.M.m** de la política de control de versiones
+del curso:
 
-- **MAYOR** (2.0.0): cambios grandes de experiencia o que rompen compatibilidad.
-- **MENOR** (1.4.0): funciones nuevas o mejoras de plataforma compatibles.
-- **PARCHE** (1.3.1): solo correcciones.
+- **AA**: año de publicación (26 = 2026).
+- **M**: cambio mayor (módulo nuevo o reestructuración importante).
+- **m**: cambio menor (correcciones y ajustes).
 
-Cada versión publicada sube `versionCode` en uno y lleva una etiqueta `vX.Y.Z` en git.
+Las versiones 1.0.0 a 2.2.0-beta.1 usaron versionado semántico y se conservan como
+historial. Cada versión publicada sube `versionCode` en uno y lleva una etiqueta en git.
 
-## [Sin publicar]
+## [26.2.1] - 2026-12-02
 
-Pendiente de probar en un teléfono antes de etiquetarse como 2.2.0.
+Versión de la entrega final. Incluye todo lo probado en la 2.2.0-beta.1.
+
+### Arquitectura
+- **Modelos separados**: `Models.kt` se dividió en un archivo por modelo dentro de
+  `domain/model`, sin dependencias de Android ni de Room.
+- **UiState separados**: cada estado de pantalla salió del archivo de su ViewModel.
+  Inicio, Historial y Ajustes ahora exponen un único `UiState`.
+- **Contratos e implementaciones** de los repositorios en `domain/repository` y
+  `data/repository`.
+- **API y base local** por responsabilidad: `data/remote/api`, `data/remote/dto`,
+  `data/local/entity` y `data/local/dao`.
+- La interfaz ya no conoce las entidades de Room: usa `RegistroHistorial` y `Referencia`.
+
+### Empaquetado
+- APK y AAB firmados con un KeyStore propio (RSA de 4096 bits). Las versiones
+  anteriores usaban una clave de prueba, así que hay que desinstalarlas antes.
+
+### Verificado
+- 31 pruebas unitarias y 45 instrumentadas en un Moto G53 5G (Android 13).
+- APK release con R8 instalado en el mismo teléfono: Crossref, Modo Entrega, visor,
+  validador, QR, historial tras cerrar la app y búsqueda en modo avión.
+
+## [2.2.0-beta.1] - 2026-11-24
 
 ### Nuevo
 - **Editar PDF con miniaturas**: tocar las páginas para eliminarlas y moverlas con

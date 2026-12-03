@@ -9,7 +9,7 @@ un catálogo abierto cuando hay conexión.
 - **Matrícula:** 253432 — Grupo 4C
 - **Materia:** Desarrollo de Aplicaciones Móviles
 - **Arquitectura:** MVVM (View → ViewModel → Repository → Datos)
-- **Versión:** 2.1.0 (historial de cambios en [CHANGELOG.md](../CHANGELOG.md))
+- **Versión:** 26.2.1 (historial de cambios en [CHANGELOG.md](../CHANGELOG.md))
 
 ---
 
@@ -19,9 +19,9 @@ un catálogo abierto cuando hay conexión.
 | --- | --- |
 | `./gradlew assembleDebug` | ✅ compila |
 | Instalación en dispositivo real (SM-A525M, Android 14) | ✅ |
-| Pruebas unitarias (`testDebugUnitTest`) | ✅ 29/29 (corrector, Office, formatos y detector) |
-| Versión de tienda con R8 | ✅ probada en emulador (Crossref y conversión DOCX → PDF) |
-| Pruebas de extremo a extremo (`connectedDebugAndroidTest`) | ✅ 45/45 en emulador Android 17 con páginas de 16 KB (incluye accesibilidad) |
+| Pruebas unitarias (`testDebugUnitTest`) | ✅ 31/31 |
+| Versión de tienda con R8 | ✅ APK firmado 26.2.1 probado en Moto G53 5G |
+| Pruebas de extremo a extremo (`connectedDebugAndroidTest`) | ✅ 45/45 en Moto G53 5G, Android 13 (26.2.1) y en emulador Android 17 (2.1.0) |
 | Conversión PDF → DOCX y DOCX → PDF verificada | ✅ contenido conservado |
 | Archivos guardados en `Documentos/FileShifter` | ✅ visibles en el explorador |
 | Consulta a Crossref con resultados en pantalla | ✅ verificado |
@@ -126,19 +126,29 @@ View (Compose)  →  ViewModel  →  Repository  →  Datos
 
 ```
 com.example.fileshifter
-├── FileShifterApp.kt          # Application + AppContainer (inyección manual)
-├── data
-│   ├── model/                 # modelos puros (sin Android)
-│   ├── local/                 # Room (historial, referencias) + DataStore (ajustes)
-│   ├── source/                # PDFBox, Office, OCR, QR, archivos, Crossref
-│   └── repository/            # Documento, Historial y Referencias
-├── domain/                    # CorrectorOrtografico (lógica pura)
-├── presentation
-│   ├── home/ convert/ image/ edit/ corrector/
-│   ├── delivery/ validator/ scanner/ qr/ history/ settings/ references/
-│   └── common/                # pantalla base, cámara, componentes
-├── navigation/AppNav.kt
-└── ui/theme/                  # Material 3 celeste #0EA5E9 + Liquid Glass (Vidrio.kt)
+├── FileShifterApp.kt              # Application: crea el contenedor de dependencias
+├── MainActivity.kt                # Actividad de entrada; aloja Compose y la navegación
+├── di/AppContainer.kt             # Inyección de dependencias manual
+├── navigation/
+│   ├── Routes.kt                  # Definición central de rutas (Screen)
+│   └── AppNav.kt                  # NavHost, grafos anidados y transiciones
+├── domain/
+│   ├── model/                     # Un archivo por modelo, sin Android ni Room
+│   ├── repository/                # Contratos (interfaces) de los repositorios
+│   └── CorrectorOrtografico.kt    # Regla de negocio pura
+├── data/
+│   ├── remote/api/                # CrossrefApi y ClienteReferencias (Retrofit)
+│   ├── remote/dto/                # CrossrefDto y su conversión a Referencia
+│   ├── local/                     # AppDatabase y migraciones
+│   │   ├── entity/                # HistorialEntity, ReferenciaEntity
+│   │   └── dao/                   # HistorialDao, ReferenciaDao
+│   ├── repository/                # Implementaciones (*RepositoryImpl)
+│   └── source/                    # PDFBox, Office, OCR, escáner, QR y archivos
+├── presentation/
+│   ├── home/ convert/ image/ edit/ corrector/ delivery/ validator/
+│   ├── scanner/ qr/ references/ history/ settings/ splash/ visor/
+│   └── common/                    # Componentes, cámara, permisos y utilidades
+└── ui/theme/                      # Colores, tipografía, tema y superficies de vidrio
 ```
 
 Reglas que se respetan en todo el código:
@@ -194,7 +204,7 @@ Requisitos: Android Studio, Android SDK 35, **JDK 21 para Gradle**.
 ```bash
 ./gradlew assembleDebug                 # APK de depuración
 ./gradlew testDebugUnitTest             # lógica pura (corrector, formatos, detector)
-./gradlew connectedDebugAndroidTest     # 39 pruebas reales en el teléfono
+./gradlew connectedDebugAndroidTest     # 45 pruebas reales en el teléfono
 ```
 
 APK resultante: `app/build/outputs/apk/debug/app-debug.apk`.
@@ -213,8 +223,8 @@ APK resultante: `app/build/outputs/apk/debug/app-debug.apk`.
 3. `./gradlew bundleRelease` → `app/build/outputs/bundle/release/app-release.aab`
    (con R8; Play lo divide por arquitectura).
 
-Cada versión publicada sube `versionCode` en uno, sigue semver en `versionName`
-y lleva su etiqueta `vX.Y.Z` y su entrada en `CHANGELOG.md`.
+Cada versión publicada sube `versionCode` en uno, usa el formato `AA.M.m` en
+`versionName` y lleva su etiqueta `vAA.M.m` y su entrada en `CHANGELOG.md`.
 
 ---
 
@@ -223,7 +233,7 @@ y lleva su etiqueta `vX.Y.Z` y su entrada en `CHANGELOG.md`.
 Las pruebas instrumentadas corren en el teléfono y trabajan con archivos reales:
 escriben el origen, convierten con el repositorio y vuelven a abrir el resultado
 para comprobar su contenido (páginas del PDF, texto del DOCX, hash SHA-256,
-lectura del QR con ML Kit). En total son **29 pruebas unitarias y 45 instrumentadas**.
+lectura del QR con ML Kit). En total son **31 pruebas unitarias y 45 instrumentadas**.
 
 | Suite | Casos | Qué cubre |
 | --- | --- | --- |
@@ -240,8 +250,8 @@ lectura del QR con ML Kit). En total son **29 pruebas unitarias y 45 instrumenta
 | `FormatosTest` (JVM) | 4 | Matriz de conversiones que ofrece la pantalla |
 
 ```bash
-./gradlew testDebugUnitTest            # 29 pruebas de lógica
-./gradlew connectedDebugAndroidTest    # 39 pruebas en el dispositivo
+./gradlew testDebugUnitTest            # 31 pruebas de lógica
+./gradlew connectedDebugAndroidTest    # 45 pruebas en el dispositivo
 ```
 
 ---
@@ -338,6 +348,6 @@ interna, pero conserva las copias de Documentos.
 
 ## Entrega
 
-- **APK:** versiones etiquetadas en git (`v1.3.1`, `v1.4.0`, `v2.0.0`); ver [CHANGELOG.md](../CHANGELOG.md).
-- **Informe técnico:** PDF de 23 páginas en la entrega de Classroom.
-- **Video de respaldo:** los flujos principales están en las capturas de `docs/evidencias`.
+- **Release:** [v26.2.1](https://github.com/Charcraft/FileShifter/releases/tag/v26.2.1), con APK y AAB firmados.
+- **Manual técnico:** [docs/manual](manual).
+- **Evidencias:** [docs/evidencias/v26.2.1](evidencias/v26.2.1).

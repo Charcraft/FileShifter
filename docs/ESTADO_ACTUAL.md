@@ -1,8 +1,11 @@
-﻿# FileShifter — Estado actual frente a lo prometido
+# FileShifter — Estado actual frente a lo prometido
 
 Auditoría hecha el **5 de noviembre de 2026** comparando la *Propuesta y diseño de
 interfaces* (Etapa 1) con el código que existe hoy en el repositorio. Se actualizó
 el **9 de noviembre** al agregar el buscador de referencias (F9).
+
+> **Documento histórico de la versión 1.x.** El estado de la versión entregada está en el
+> [CHANGELOG](../CHANGELOG.md) y en el [manual técnico](manual).
 
 > Resumen: la app **compila, se instala y funciona en un teléfono real**. La base
 > MVVM está completa y las funciones principales ya generan archivos de verdad.

@@ -3,8 +3,8 @@
 ## 1. Clave de subida (una sola vez)
 
 ```bash
-keytool -genkeypair -v -keystore fileshifter-upload.jks -alias upload \
-  -keyalg RSA -keysize 4096 -validity 10000
+keytool -genkeypair -v -keystore fileshifter-release.jks -storetype PKCS12 \
+  -alias fileshifter -keyalg RSA -keysize 4096 -validity 10000
 ```
 
 Guarda el `.jks` y sus contraseñas **fuera del repositorio** y con respaldo. Si se
@@ -13,19 +13,26 @@ pierde, Google Play permite restablecer la clave de subida, pero es un trámite 
 ## 2. `keystore.properties` en la raíz (ignorado por git)
 
 ```
-storeFile=C:/ruta/fileshifter-upload.jks
+storeFile=C:/ruta/fileshifter-release.jks
 storePassword=...
-keyAlias=upload
+keyAlias=fileshifter
 keyPassword=...
 ```
 
 ## 3. Generar el paquete
 
-1. Sube `versionCode` en 1 y ajusta `versionName` (semver) en `app/build.gradle.kts`.
+1. Sube `versionCode` en 1 y ajusta `versionName` (formato AA.M.m) en `app/build.gradle.kts`.
 2. Añade la entrada en `CHANGELOG.md`.
-3. `./gradlew testDebugUnitTest connectedDebugAndroidTest bundleRelease`
-4. Sube `app/build/outputs/bundle/release/app-release.aab` a Play Console.
-5. Etiqueta la versión: `git tag -a vX.Y.Z -m "FileShifter X.Y.Z"`.
+3. `./gradlew testDebugUnitTest connectedDebugAndroidTest assembleRelease bundleRelease`
+   - APK: `app/build/outputs/apk/release/app-release.apk`
+   - AAB: `app/build/outputs/bundle/release/app-release.aab`
+4. Verifica las firmas:
+   ```bash
+   apksigner verify --verbose --print-certs app-release.apk
+   jarsigner -verify app-release.aab
+   ```
+5. Sube `app/build/outputs/bundle/release/app-release.aab` a Play Console.
+6. Publica el release desde `develop` con la etiqueta `vAA.M.m`.
 
 ## 4. Actualizaciones dentro de la app
 

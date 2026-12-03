@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-0C3B5E?logo=android&logoColor=white">
-  <img alt="Versión 2.1.0" src="https://img.shields.io/badge/versi%C3%B3n-2.1.0-0EA5E9">
+  <img alt="Versión 26.2.1" src="https://img.shields.io/badge/versi%C3%B3n-26.2.1-0EA5E9">
   <img alt="100% offline" src="https://img.shields.io/badge/100%25-offline-0369A1">
   <img alt="Sin anuncios" src="https://img.shields.io/badge/sin-anuncios-0369A1">
   <img alt="CI" src="https://github.com/Charcraft/FileShifter/actions/workflows/ci.yml/badge.svg">
@@ -86,29 +86,103 @@ Política completa: **[PRIVACIDAD.md](PRIVACIDAD.md)**.
 
 ## Tecnología
 
-Kotlin · Jetpack Compose · Material 3 · MVVM · Room · DataStore · PDFBox-Android ·
-ML Kit (OCR y códigos, en el dispositivo) · CameraX · Haze (vidrio) · R8.
+| Área | Se usa |
+|---|---|
+| Lenguaje e interfaz | Kotlin 2.2.10 · Jetpack Compose · Material 3 · Navigation Compose |
+| Arquitectura | MVVM con `StateFlow`, repositorios e inyección manual (`AppContainer`) |
+| API REST | [Crossref](https://api.crossref.org) con Retrofit y Gson (`GET /works`) |
+| Almacenamiento | Room (historial y referencias) · DataStore (ajustes y datos del alumno) |
+| Dispositivo | CameraX · ML Kit (OCR y códigos) · ZXing · PDFBox-Android |
+| Release | R8, APK y AAB firmados |
 
-Arquitectura y decisiones técnicas: **[docs/ARQUITECTURA_MVVM.md](docs/ARQUITECTURA_MVVM.md)**.
+## Estructura MVVM
+
+```
+View (Compose)  →  ViewModel + UiState  →  Repository  →  Room · DataStore · Crossref · PDFBox
+```
+
+```
+com.example.fileshifter
+├── FileShifterApp.kt              # Application: crea el contenedor de dependencias
+├── MainActivity.kt                # Actividad de entrada; aloja Compose y la navegación
+├── di/AppContainer.kt             # Inyección de dependencias manual
+├── navigation/
+│   ├── Routes.kt                  # Definición central de rutas (Screen)
+│   └── AppNav.kt                  # NavHost, grafos anidados y transiciones
+├── domain/
+│   ├── model/                     # Un archivo por modelo, sin Android ni Room
+│   ├── repository/                # Contratos (interfaces) de los repositorios
+│   └── CorrectorOrtografico.kt    # Regla de negocio pura
+├── data/
+│   ├── remote/api/                # CrossrefApi y ClienteReferencias (Retrofit)
+│   ├── remote/dto/                # CrossrefDto y su conversión a Referencia
+│   ├── local/                     # AppDatabase y migraciones
+│   │   ├── entity/                # HistorialEntity, ReferenciaEntity
+│   │   └── dao/                   # HistorialDao, ReferenciaDao
+│   ├── repository/                # Implementaciones (*RepositoryImpl)
+│   └── source/                    # PDFBox, Office, OCR, escáner, QR y archivos
+├── presentation/
+│   ├── home/ convert/ image/ edit/ corrector/ delivery/ validator/
+│   ├── scanner/ qr/ references/ history/ settings/ splash/ visor/
+│   └── common/                    # Componentes, cámara, permisos y utilidades
+└── ui/theme/                      # Colores, tipografía, tema y superficies de vidrio
+```
+
+Cada módulo de `presentation` separa sus tres responsabilidades en archivos propios:
+
+```
+presentation/convert/
+├── ConvertScreen.kt       # View: dibuja el estado y emite eventos
+├── ConvertViewModel.kt    # Recibe eventos y llama al repositorio
+└── ConvertUiState.kt      # Estado inmutable que observa la pantalla
+```
+
+Detalle y decisiones técnicas: **[docs/ARQUITECTURA_MVVM.md](docs/ARQUITECTURA_MVVM.md)**.
+
+## Instalar el APK
+
+1. Descarga `FileShifter-26.2.1.apk` desde [Releases](https://github.com/Charcraft/FileShifter/releases).
+2. Ábrelo en un teléfono con Android 8.0 o superior y permite instalar desde esa fuente.
+
+Con `adb`: `adb install FileShifter-26.2.1.apk`
+
+> Las versiones 2.2.0-beta.1 y anteriores se firmaron con una clave de prueba.
+> Si tienes una instalada, desinstálala antes: Android no actualiza entre firmas distintas.
 
 ## Compilar
 
-Requisitos: Android Studio, Android SDK 37.1 y JDK 21.
+Requisitos: Android Studio, Android SDK 37.1 y JDK 21. El código funcional está en `develop`.
 
 ```bash
-./gradlew assembleDebug               # APK de prueba
-./gradlew testDebugUnitTest           # pruebas de lógica
-./gradlew connectedDebugAndroidTest   # pruebas en un teléfono o emulador
-./gradlew bundleRelease               # AAB para Google Play (requiere keystore.properties)
+git clone -b develop https://github.com/Charcraft/FileShifter.git
+cd FileShifter
+./gradlew assembleDebug                   # APK de prueba
+./gradlew testDebugUnitTest               # 31 pruebas de lógica
+./gradlew connectedDebugAndroidTest       # 45 pruebas en un teléfono o emulador
+./gradlew assembleRelease bundleRelease   # APK y AAB firmados (requiere keystore.properties)
 ```
 
-La firma de la versión de tienda se lee de `keystore.properties`, que no se sube al
-repositorio. Pasos en [docs/PUBLICAR.md](docs/PUBLICAR.md).
+La firma se lee de `keystore.properties`, que no se sube al repositorio. Pasos en
+[docs/PUBLICAR.md](docs/PUBLICAR.md).
 
-## Historial de versiones
+## Ramas y versiones
 
-Cada versión sigue [versionado semántico](https://semver.org/lang/es/) y está
-descrita en **[CHANGELOG.md](CHANGELOG.md)**.
+| Rama | Contenido |
+|---|---|
+| `main` | Solo la estructura inicial del proyecto, como referencia |
+| `develop` | Código funcional e integrado; de aquí salen los releases |
+| `feature/*` | Un cambio por rama; se integra a `develop` con Pull Request |
+
+Las versiones usan el formato **AA.M.m** (año, cambio mayor, cambio menor). Las versiones
+1.0.0 a 2.2.0-beta.1 son anteriores a esta convención. Cada una está descrita en
+**[CHANGELOG.md](CHANGELOG.md)**.
+
+## Documentación
+
+- [Manual técnico (PDF)](docs/manual/Manual_Tecnico_FileShifter_26.2.1.pdf)
+- [Arquitectura MVVM](docs/ARQUITECTURA_MVVM.md)
+- [Evidencias de la versión 26.2.1](docs/evidencias/v26.2.1)
+- [Firma y empaquetado](docs/PUBLICAR.md)
 
 ## Licencia
 

@@ -13,9 +13,11 @@ View / UI  →  ViewModel  →  Repository  →  Datos
 | Capa | Paquete | Responsabilidad |
 | --- | --- | --- |
 | View | `presentation/<feature>/*Screen.kt` | Dibuja la pantalla, emite eventos, observa el estado. No decide nada. |
-| ViewModel | `presentation/<feature>/*ViewModel.kt` | Guarda el estado de la pantalla, valida, llama al repositorio y expone `StateFlow`. |
-| Repository | `data/repository/` | Contrato único de acceso a datos. La UI nunca toca PDFBox, Room, DataStore ni Retrofit. |
-| Datos | `data/local/`, `data/source/`, `data/model/` | Room (historial y referencias), DataStore (ajustes), motores PDF/Office, ML Kit, archivos y cliente Crossref. |
+| UiState | `presentation/<feature>/*UiState.kt` | Estado inmutable de la pantalla: contenido, carga, error y vacío. |
+| ViewModel | `presentation/<feature>/*ViewModel.kt` | Recibe eventos, valida, llama al repositorio y expone el `UiState` con `StateFlow`. |
+| Modelo | `domain/model/` | Un archivo por modelo. No dependen de Android, Room ni Retrofit. |
+| Repository | `domain/repository/` (contrato) y `data/repository/` (implementación) | Acceso único a los datos. La UI nunca toca Room, DataStore ni Retrofit. |
+| Datos | `data/local/`, `data/remote/`, `data/source/` | Room, cliente y DTO de Crossref, motores PDF/Office, ML Kit y archivos. |
 
 ## 2. Regla de oro
 
@@ -32,13 +34,13 @@ Usuario toca "Convertir a PDF"
         ↓ evento
 ImageToPdfViewModel.convertir()
         ↓
-DocumentRepository.imagesToPdf(...)
+DocumentoRepository.imagenesAPdf(...)
         ↓
 PdfEngine (PDFBox) escribe el archivo
         ↓
-HistoryRepository guarda el registro (Room)
+HistorialRepository guarda el registro (Room)
         ↓
-ViewModel publica nuevo estado: ConversionUiState(exito = ...)
+ViewModel publica nuevo estado: ImageToPdfUiState(resultado = ...)
         ↓
 La pantalla muestra el resultado
 ```
@@ -47,32 +49,55 @@ La pantalla muestra el resultado
 
 ```
 com.example.fileshifter
-├── FileShifterApp.kt              # Application + contenedor de dependencias
-├── MainActivity.kt
-├── data
-│   ├── model/                     # modelos de dominio (no Android)
-│   ├── local/                     # Room: historial y referencias
-│   ├── source/                    # motores: PDFBox, Office, OCR, QR, Crossref
-│   └── repository/                # Documento, Historial, Referencias, Ajustes
-├── domain/                        # reglas puras (corrector ortográfico, validador)
-├── presentation
-│   ├── home/  convert/  image/  edit/  corrector/
-│   ├── delivery/  validator/  scanner/  qr/  history/  settings/  references/
-└── ui/theme/                      # Material 3 celeste
+├── FileShifterApp.kt              # Application: crea el contenedor de dependencias
+├── MainActivity.kt                # Actividad de entrada; aloja Compose y la navegación
+├── di/AppContainer.kt             # Inyección de dependencias manual
+├── navigation/
+│   ├── Routes.kt                  # Definición central de rutas (Screen)
+│   └── AppNav.kt                  # NavHost, grafos anidados y transiciones
+├── domain/
+│   ├── model/                     # Un archivo por modelo, sin Android ni Room
+│   ├── repository/                # Contratos (interfaces) de los repositorios
+│   └── CorrectorOrtografico.kt    # Regla de negocio pura
+├── data/
+│   ├── remote/api/                # CrossrefApi y ClienteReferencias (Retrofit)
+│   ├── remote/dto/                # CrossrefDto y su conversión a Referencia
+│   ├── local/                     # AppDatabase y migraciones
+│   │   ├── entity/                # HistorialEntity, ReferenciaEntity
+│   │   └── dao/                   # HistorialDao, ReferenciaDao
+│   ├── repository/                # Implementaciones (*RepositoryImpl)
+│   └── source/                    # PDFBox, Office, OCR, escáner, QR y archivos
+├── presentation/
+│   ├── home/ convert/ image/ edit/ corrector/ delivery/ validator/
+│   ├── scanner/ qr/ references/ history/ settings/ splash/ visor/
+│   └── common/                    # Componentes, cámara, permisos y utilidades
+└── ui/theme/                      # Colores, tipografía, tema y superficies de vidrio
 ```
 
-Cada feature repite el mismo trío:
+Cada módulo repite el mismo trío de archivos:
 
 ```
 ConvertScreen.kt      ← View
-ConvertViewModel.kt   ← ViewModel (+ ConvertUiState)
+ConvertViewModel.kt   ← ViewModel
+ConvertUiState.kt     ← estado que observa la View
 ```
+
+### Corrección aplicada tras la revisión
+
+| Antes | Ahora |
+| --- | --- |
+| `data/model/Models.kt` con 14 modelos juntos | `domain/model/` con un archivo por modelo |
+| `ConvertUiState` dentro de `ConvertViewModel.kt` (y 8 módulos más) | `*UiState.kt` propio en cada módulo |
+| Inicio, Historial y Ajustes con varios `StateFlow` sueltos | `HomeUiState`, `HistoryUiState` y `SettingsUiState` |
+| Pantallas que recibían `HistorialEntity` y `ReferenciaEntity` (Room) | Modelos de dominio `RegistroHistorial` y `Referencia` |
+| `Repositories.kt` con contratos e implementaciones | Contratos en `domain/repository`, implementaciones en `data/repository` |
+| DTO de Crossref junto al cliente Retrofit | `data/remote/dto` y `data/remote/api` |
 
 ## 5. Inyección de dependencias
 
 Sin Hilt, para mantenerlo legible en clase:
 
-- `FileShifterApp` crea un `AppContainer` con los repositorios (Room, DataStore,
+- `FileShifterApp` crea un `AppContainer` (`di/AppContainer.kt`) con los repositorios (Room, DataStore,
   PDFBox y ML Kit viven ahí).
 - La función `appViewModel { ... }` (en `presentation/common/ViewModelExt.kt`)
   construye el ViewModel con las dependencias del contenedor y lo guarda en el
@@ -85,7 +110,7 @@ val vm: ConvertViewModel = appViewModel { ConvertViewModel(it.documentoRepositor
 ## 6. Flujos con varios pasos
 
 `Editar PDF` y `Modo Entrega` usan un **grafo de navegación anidado** y un ViewModel
-compartido (`EditFlowViewModel`, `DeliveryFlowViewModel`) obtenido con
+compartido (`EditFlowViewModel`, `DeliveryViewModel`) obtenido con
 `navController.getBackStackEntry("edit_flow")`. Así la selección sobrevive a los
 cambios de paso y a la rotación de pantalla.
 
@@ -94,7 +119,7 @@ cambios de paso y a la rotación de pantalla.
 | Qué | Cómo |
 | --- | --- |
 | Historial de archivos generados | Room (`HistorialEntity` + `HistorialDao`) |
-| Referencias bibliográficas guardadas | Room (`ReferenciaEntity` + `ReferenciaDao`, migración 1 → 2) |
+| Referencias bibliográficas guardadas | Room (`ReferenciaEntity` + `ReferenciaDao`, migraciones 1 → 2 → 3) |
 | Preferencias del flujo (sugerir corrector/entrega/validador) | DataStore Preferences |
 | Archivos generados | carpeta externa privada `FileShifter/` + `FileProvider` para compartir |
 
@@ -123,7 +148,7 @@ ReferenciasScreen            (View: campo, lista, avisos)
 ReferenciasViewModel         (UiState: consulta, cargando, error, resultados)
         ↓
 ReferenciasRepository        (contrato; decide red o caché)
-        ├── CrossrefApi      (Retrofit + Gson, data/source)
+        ├── CrossrefApi      (Retrofit + Gson, data/remote)
         └── ReferenciaDao    (Room, respaldo sin conexión)
 ```
 
