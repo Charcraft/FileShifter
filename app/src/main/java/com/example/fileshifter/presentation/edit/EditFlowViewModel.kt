@@ -2,24 +2,13 @@ package com.example.fileshifter.presentation.edit
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.fileshifter.data.model.ArchivoSeleccionado
-import com.example.fileshifter.data.model.OpcionesEdicion
-import com.example.fileshifter.data.model.ResultadoConversion
-import com.example.fileshifter.data.model.TipoEdicion
-import com.example.fileshifter.data.repository.DocumentoRepository
+import com.example.fileshifter.domain.model.TipoEdicion
+import com.example.fileshifter.domain.repository.DocumentoRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-
-data class EditFlowUiState(
-    val archivos: List<ArchivoSeleccionado> = emptyList(),
-    val tipo: TipoEdicion? = null,
-    val opciones: OpcionesEdicion = OpcionesEdicion(),
-    val cargando: Boolean = false,
-    val resultado: ResultadoConversion? = null
-)
 
 class EditFlowViewModel(private val repositorio: DocumentoRepository) : ViewModel() {
     private val _estado = MutableStateFlow(EditFlowUiState())

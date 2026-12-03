@@ -1,5 +1,7 @@
 package com.example.fileshifter.data.source
 
+import com.example.fileshifter.domain.model.Cuadrilatero
+import com.example.fileshifter.domain.model.Punto
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos

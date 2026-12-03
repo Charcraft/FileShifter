@@ -1,12 +1,40 @@
-# Add project specific R8 rules here.
-# AGP will combine all keep rule files in src/main/keepRules to pass to R8
-#
-# For more details, see
-#   https://d.android.com/r/tools/r8/keep-rules
+# Reglas de R8 propias de FileShifter.
+# AGP combina todos los archivos de src/main/keepRules.
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# --- Gson (catálogo Crossref) ---
+# Gson llena estos modelos por reflexión usando @SerializedName.
+-keep class com.example.fileshifter.data.remote.dto.Crossref* { *; }
+-keep interface com.example.fileshifter.data.remote.api.CrossrefApi { *; }
+-keepclassmembers,allowobfuscation class * {
+    @com.google.gson.annotations.SerializedName <fields>;
+}
+-keepattributes Signature, *Annotation*, InnerClasses, EnclosingMethod
+
+# --- PDFBox-Android ---
+# Clases opcionales que PDFBox busca solo si existen (JPEG 2000, AWT de escritorio).
+-dontwarn com.gemalto.jp2.**
+-dontwarn javax.xml.bind.**
+-dontwarn java.awt.**
+-dontwarn javax.imageio.**
+-dontwarn org.bouncycastle.**
+-keep class com.tom_roush.fontbox.** { *; }
+-keep class com.tom_roush.pdfbox.pdmodel.font.** { *; }
+-keep class com.tom_roush.pdfbox.filter.** { *; }
+
+# --- Parser XML (SAX) usado por el extractor de Office ---
+-keep class org.xml.sax.** { *; }
+-dontwarn org.apache.harmony.xml.**
+
+# --- ML Kit (lector de códigos y OCR) ---
+# ML Kit descubre sus componentes por reflexión desde el manifiesto
+# (MlKitComponentDiscoveryService). Con R8 en modo completo, el componente del
+# lector quedaba nulo y BarcodeScanning.getClient() cerraba la app al abrir QR
+# (solo en la versión de tienda; en debug no hay R8).
+-keep class com.google.mlkit.** { *; }
+-keep class com.google.firebase.components.** { *; }
+-keep class * implements com.google.firebase.components.ComponentRegistrar { *; }
+-keep class com.google.android.gms.internal.mlkit_vision_barcode_bundled.** { *; }
+-keep class com.google.android.gms.internal.mlkit_vision_text_bundled_common.** { *; }
+-keep class com.google.android.gms.internal.mlkit_vision_common.** { *; }
+-keep class com.google.android.gms.internal.mlkit_common.** { *; }
+-dontwarn com.google.mlkit.**

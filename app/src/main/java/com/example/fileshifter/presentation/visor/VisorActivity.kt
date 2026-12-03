@@ -3,7 +3,6 @@ package com.example.fileshifter.presentation.visor
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Color as ColorAndroid
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
@@ -28,7 +27,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.OpenInNew
@@ -48,11 +46,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavHostController
 import com.example.fileshifter.data.source.Archivos
+import com.example.fileshifter.data.source.ImagenSegura
 import com.example.fileshifter.data.source.OfficeTextExtractor
 import com.example.fileshifter.presentation.common.BotonSecundario
 import com.example.fileshifter.presentation.common.PantallaBase
@@ -61,9 +58,9 @@ import com.example.fileshifter.ui.theme.FileShifterTheme
 import com.example.fileshifter.ui.theme.Surface as Superficie
 import com.example.fileshifter.ui.theme.TextMuted
 import com.example.fileshifter.ui.theme.TextSecondary
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /**
  * Visor interno. Abre un archivo generado por la app sin salir a otra aplicacion:
@@ -241,14 +238,8 @@ private fun abrirPdf(contexto: Context, direccion: Uri): PdfRenderer? = runCatch
 private fun VisorImagen(contexto: Context, direccion: Uri) {
     val mapa by produceState<Bitmap?>(initialValue = null, direccion) {
         value = withContext(Dispatchers.IO) {
-            runCatching {
-                val entrada = if (direccion.scheme == "content") {
-                    contexto.contentResolver.openInputStream(direccion)
-                } else {
-                    File(direccion.path!!).inputStream()
-                }
-                entrada?.use { BitmapFactory.decodeStream(it) }
-            }.getOrNull()
+            // Se reduce al decodificar: una foto de 48 MP ocuparía ~190 MB en memoria.
+            runCatching { ImagenSegura.cargar(contexto, direccion, ladoMaximo = 2048) }.getOrNull()
         }
     }
 

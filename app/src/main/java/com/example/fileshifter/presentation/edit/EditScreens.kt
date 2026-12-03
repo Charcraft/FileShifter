@@ -5,7 +5,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BrandingWatermark
@@ -38,45 +36,44 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import com.example.fileshifter.data.model.TipoEdicion
-import com.example.fileshifter.data.model.formatearTamano
+import com.example.fileshifter.data.source.PdfEngine
+import com.example.fileshifter.domain.model.TipoEdicion
+import com.example.fileshifter.domain.model.formatearTamano
 import com.example.fileshifter.navigation.Screen
+import com.example.fileshifter.presentation.common.BarraAccion
 import com.example.fileshifter.presentation.common.BotonPrincipal
 import com.example.fileshifter.presentation.common.CampoTexto
 import com.example.fileshifter.presentation.common.ChipIcono
 import com.example.fileshifter.presentation.common.ContenidoResponsive
-import com.example.fileshifter.presentation.common.FilaArchivo
 import com.example.fileshifter.presentation.common.PantallaBase
 import com.example.fileshifter.presentation.common.Pasos
+import com.example.fileshifter.presentation.common.RecibirArchivosExternos
 import com.example.fileshifter.presentation.common.Tarjeta
 import com.example.fileshifter.presentation.common.TarjetaResultado
 import com.example.fileshifter.presentation.common.appViewModel
 import com.example.fileshifter.presentation.common.iconoDeArchivo
+import com.example.fileshifter.presentation.common.rememberEntradaPadre
 import com.example.fileshifter.ui.theme.AmberText
-import com.example.fileshifter.ui.theme.Background
 import com.example.fileshifter.ui.theme.Border
 import com.example.fileshifter.ui.theme.Primary
+import com.example.fileshifter.ui.theme.PrimaryDark
 import com.example.fileshifter.ui.theme.PrimaryLight
-import com.example.fileshifter.ui.theme.SurfaceMuted
 import com.example.fileshifter.ui.theme.TextMuted
 import com.example.fileshifter.ui.theme.TextPrimary
 import com.example.fileshifter.ui.theme.TextSecondary
 
 @Composable
 private fun editViewModel(navController: NavController): EditFlowViewModel {
-    val padre = remember(navController) { navController.getBackStackEntry(Screen.EditGraph.route) }
+    val padre = rememberEntradaPadre(navController, Screen.EditGraph.route)
     return appViewModel(padre) { EditFlowViewModel(it.documentoRepository) }
 }
 
@@ -93,6 +90,7 @@ private fun iconoEdicion(tipo: TipoEdicion): ImageVector = when (tipo) {
 @Composable
 fun EditPickerScreen(navController: NavController) {
     val vm = editViewModel(navController)
+    RecibirArchivosExternos(Screen.EditGraph.route) { vm.onArchivosSeleccionados(it) }
     val estado by vm.estado.collectAsStateWithLifecycle()
 
     val selector = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
@@ -121,7 +119,7 @@ fun EditPickerScreen(navController: NavController) {
                                 modifier = Modifier.weight(1f)
                             )
                             TextButton(onClick = { selector.launch("application/pdf") }) {
-                                Text("+ Añadir PDF", color = Primary)
+                                Text("+ Añadir PDF", color = PrimaryDark)
                             }
                         }
                         Spacer(Modifier.height(6.dp))
@@ -187,7 +185,7 @@ fun EditPickerScreen(navController: NavController) {
                 }
             }
 
-            Surface(color = Background) {
+            BarraAccion {
                 Column(Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
                     BotonPrincipal(
                         texto = if (estado.archivos.isEmpty()) "Siguiente"
@@ -254,7 +252,7 @@ private fun TarjetaTipo(
         onClick = onClick,
         modifier = modifier,
         shape = MaterialTheme.shapes.medium,
-        color = if (seleccionado) PrimaryLight else MaterialTheme.colorScheme.surface,
+        color = if (seleccionado) PrimaryLight.copy(alpha = 0.92f) else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.62f),
         border = BorderStroke(1.dp, if (seleccionado) Primary else Border)
     ) {
         Column(Modifier.padding(14.dp)) {
@@ -275,7 +273,7 @@ private fun TarjetaTipo(
             Text(
                 "Seleccionar ›",
                 style = MaterialTheme.typography.labelLarge,
-                color = Primary
+                color = PrimaryDark
             )
         }
     }
@@ -344,20 +342,41 @@ fun EditModeScreen(navController: NavController) {
                             TipoEdicion.ELIMINAR -> Tarjeta {
                                 Text("Páginas a eliminar", style = MaterialTheme.typography.titleMedium)
                                 Spacer(Modifier.height(8.dp))
+                                estado.archivos.firstOrNull()?.let { pdf ->
+                                    // Tocar las miniaturas y escribir rangos están sincronizados.
+                                    SelectorPaginasEliminar(
+                                        uri = pdf.uri,
+                                        marcadas = PdfEngine.parsearPaginas(estado.opciones.paginas).toSet(),
+                                        onCambia = { vm.onPaginas(aRangos(it)) }
+                                    )
+                                    Spacer(Modifier.height(10.dp))
+                                }
                                 CampoTexto(
                                     valor = estado.opciones.paginas,
                                     onCambia = vm::onPaginas,
-                                    etiqueta = "Ejemplo: 2,4-6"
+                                    etiqueta = "O escribe rangos",
+                                    placeholder = "Ejemplo: 2,4-6",
+                                    singleLine = true
                                 )
                             }
 
                             TipoEdicion.REORDENAR -> Tarjeta {
                                 Text("Nuevo orden de páginas", style = MaterialTheme.typography.titleMedium)
                                 Spacer(Modifier.height(8.dp))
+                                estado.archivos.firstOrNull()?.let { pdf ->
+                                    SelectorPaginasReordenar(
+                                        uri = pdf.uri,
+                                        orden = PdfEngine.parsearPaginas(estado.opciones.orden),
+                                        onCambia = { vm.onOrden(it.joinToString(",")) }
+                                    )
+                                    Spacer(Modifier.height(10.dp))
+                                }
                                 CampoTexto(
                                     valor = estado.opciones.orden,
                                     onCambia = vm::onOrden,
-                                    etiqueta = "Ejemplo: 3,1,2"
+                                    etiqueta = "O escribe el orden",
+                                    placeholder = "Ejemplo: 3,1,2",
+                                    singleLine = true
                                 )
                             }
 
@@ -405,7 +424,7 @@ fun EditModeScreen(navController: NavController) {
                 }
             }
 
-            Surface(color = Background) {
+            BarraAccion {
                 Column(
                     Modifier
                         .navigationBarsPadding()

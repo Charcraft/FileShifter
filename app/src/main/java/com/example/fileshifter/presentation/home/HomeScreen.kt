@@ -1,6 +1,7 @@
 package com.example.fileshifter.presentation.home
 
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -28,27 +29,29 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Spellcheck
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import com.example.fileshifter.data.local.HistorialEntity
-import com.example.fileshifter.data.model.formatearTamano
+import com.example.fileshifter.data.source.Archivos
+import com.example.fileshifter.domain.model.RegistroHistorial
+import com.example.fileshifter.domain.model.formatearTamano
 import com.example.fileshifter.navigation.Screen
 import com.example.fileshifter.presentation.common.BarraInferior
 import com.example.fileshifter.presentation.common.ChipIcono
@@ -65,11 +68,13 @@ import com.example.fileshifter.presentation.common.formatearFecha
 import com.example.fileshifter.presentation.common.iconoDeArchivo
 import com.example.fileshifter.presentation.common.navegarA
 import com.example.fileshifter.ui.theme.Border
-import com.example.fileshifter.ui.theme.Surface
+import com.example.fileshifter.ui.theme.Primary
 import com.example.fileshifter.ui.theme.TextMuted
 import com.example.fileshifter.ui.theme.TextPrimary
 import com.example.fileshifter.ui.theme.TextSecondary
-import com.example.fileshifter.ui.theme.neumorphRaised
+import com.example.fileshifter.ui.theme.aparecer
+import com.example.fileshifter.ui.theme.escalaAlPresionar
+import com.example.fileshifter.ui.theme.vidrio
 
 private data class Herramienta(
     val titulo: String,
@@ -80,8 +85,9 @@ private data class Herramienta(
 
 @Composable
 fun HomeScreen(navController: NavController) {
-    val vm: HomeViewModel = appViewModel { HomeViewModel(it.historialRepository) }
-    val recientes by vm.recientes.collectAsStateWithLifecycle()
+    val vm: HomeViewModel = appViewModel { HomeViewModel(it.historialRepository, it.documentoRepository) }
+    val estado by vm.estado.collectAsStateWithLifecycle()
+    val recientes = estado.recientes
     val contexto = LocalContext.current
 
     val herramientas = listOf(
@@ -107,17 +113,18 @@ fun HomeScreen(navController: NavController) {
         },
         barraInferior = { BarraInferior(navController, Screen.Home.route) }
     ) { padding ->
+        // El relleno va DENTRO del scroll: el contenido pasa por debajo de las barras de vidrio.
         Column(
             modifier = Modifier
-                .padding(padding)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
+                .padding(padding)
         ) {
             TiraInfo(
                 listOf(
                     "100% Offline" to true,
-                    "Sin límites" to true,
-                    "Gratis para siempre" to false
+                    "Sin anuncios" to true,
+                    "Privado" to false
                 )
             )
 
@@ -127,14 +134,18 @@ fun HomeScreen(navController: NavController) {
                     Spacer(Modifier.height(12.dp))
 
                     BoxWithConstraints {
-                        val columnas = if (maxWidth < 340.dp) 2 else 3
+                        // Con letra grande (Accesibilidad) se pasa a 2 columnas para que los títulos quepan.
+                        val anchoEfectivo = maxWidth / androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+                        val columnas = if (anchoEfectivo < 340.dp) 2 else 3
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            herramientas.chunked(columnas).forEach { fila ->
+                            herramientas.chunked(columnas).forEachIndexed { nFila, fila ->
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    fila.forEach { herramienta ->
+                                    fila.forEachIndexed { nColumna, herramienta ->
                                         TarjetaHerramienta(
                                             herramienta = herramienta,
-                                            modifier = Modifier.weight(1f)
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .aparecer(nFila * columnas + nColumna, clave = "home_${herramienta.titulo}")
                                         ) { navController.navegarA(herramienta.ruta!!) }
                                     }
                                     repeat(columnas - fila.size) { Spacer(Modifier.weight(1f)) }
@@ -165,7 +176,7 @@ fun HomeScreen(navController: NavController) {
                                 FilaReciente(
                                     item = item,
                                     onCompartir = { compartirArchivo(contexto, item.ruta) },
-                                    onEliminar = { vm.eliminar(item.id) }
+                                    onEliminar = { vm.eliminar(item) }
                                 )
                                 if (indice < minOf(2, recientes.size - 1)) {
                                     HorizontalDivider(color = Border)
@@ -185,40 +196,42 @@ private fun TarjetaHerramienta(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    Card(
-        onClick = onClick,
-        modifier = modifier
-            .heightIn(min = 122.dp)
-            .neumorphRaised(corner = 16.dp, elevacion = 6.dp, fondo = Surface),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Surface),
-        border = null,
-        elevation = CardDefaults.cardElevation(0.dp)
+    val interaccion = remember { MutableInteractionSource() }
+    Column(
+        modifier
+            .heightIn(min = 110.dp)
+            .escalaAlPresionar(interaccion, 0.94f)
+            .vidrio(RoundedCornerShape(20.dp))
+            .clickable(
+                interactionSource = interaccion,
+                indication = ripple(color = Primary),
+                role = Role.Button,
+                onClick = onClick
+            )
+            .padding(11.dp)
     ) {
-        Column(Modifier.fillMaxWidth().padding(10.dp)) {
-            ChipIcono(herramienta.icono, tamano = 38.dp)
-            Spacer(Modifier.height(8.dp))
-            Text(
-                herramienta.titulo,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                color = TextPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                herramienta.subtitulo,
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.5.sp, lineHeight = 13.sp),
-                color = TextMuted,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
+        ChipIcono(herramienta.icono, tamano = 40.dp)
+        Spacer(Modifier.height(9.dp))
+        Text(
+            herramienta.titulo,
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+            color = TextPrimary,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            herramienta.subtitulo,
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.5.sp, lineHeight = 13.sp),
+            color = TextMuted,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
 @Composable
 private fun FilaReciente(
-    item: HistorialEntity,
+    item: RegistroHistorial,
     onCompartir: () -> Unit,
     onEliminar: () -> Unit
 ) {
@@ -244,7 +257,7 @@ private fun FilaReciente(
         }
         MenuTresPuntos {
             OpcionMenu("Compartir") { onCompartir() }
-            OpcionMenu("Quitar del historial") { onEliminar() }
+            OpcionMenu("Eliminar") { onEliminar() }
         }
     }
 }

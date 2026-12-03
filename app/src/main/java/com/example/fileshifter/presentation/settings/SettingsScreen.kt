@@ -1,8 +1,6 @@
 package com.example.fileshifter.presentation.settings
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,10 +21,8 @@ import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Spellcheck
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -37,23 +33,30 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import com.example.fileshifter.data.model.formatearTamano
+import com.example.fileshifter.data.source.Archivos
+import com.example.fileshifter.domain.model.formatearTamano
+import com.example.fileshifter.presentation.common.Actualizaciones
+import com.example.fileshifter.presentation.common.BotonPrincipal
 import com.example.fileshifter.presentation.common.BotonSecundario
 import com.example.fileshifter.presentation.common.ChipIcono
 import com.example.fileshifter.presentation.common.ContenidoResponsive
+import com.example.fileshifter.presentation.common.EstadoActualizacion
 import com.example.fileshifter.presentation.common.PantallaBase
 import com.example.fileshifter.presentation.common.Tarjeta
 import com.example.fileshifter.presentation.common.appViewModel
 import com.example.fileshifter.presentation.common.recordarPermisoCamara
 import com.example.fileshifter.ui.theme.Border
 import com.example.fileshifter.ui.theme.Primary
+import com.example.fileshifter.ui.theme.PrimaryDark
 import com.example.fileshifter.ui.theme.PrimaryLight
 import com.example.fileshifter.ui.theme.TextMuted
 import com.example.fileshifter.ui.theme.TextPrimary
@@ -64,8 +67,9 @@ fun SettingsScreen(navController: NavController) {
     val vm: SettingsViewModel = appViewModel {
         SettingsViewModel(it.ajustesRepository, it.historialRepository, it.carpetaSalida)
     }
-    val ajustes by vm.ajustes.collectAsStateWithLifecycle()
-    val almacenamiento by vm.almacenamiento.collectAsStateWithLifecycle()
+    val estado by vm.estado.collectAsStateWithLifecycle()
+    val ajustes = estado.ajustes
+    val almacenamiento = estado.almacenamiento
     val permisoCamara = recordarPermisoCamara()
     var confirmar by remember { mutableStateOf(false) }
 
@@ -176,7 +180,7 @@ fun SettingsScreen(navController: NavController) {
                                     if (permisoCamara.concedido) "Ajustes"
                                     else if (permisoCamara.bloqueado) "Abrir ajustes"
                                     else "Permitir",
-                                    color = Primary
+                                    color = PrimaryDark
                                 )
                             }
                         }
@@ -235,16 +239,47 @@ fun SettingsScreen(navController: NavController) {
                     }
 
                     Spacer(Modifier.height(24.dp))
-                    Text(
-                        "FileShifter · 253432 · Carlos de Jesús Martínez Pineda",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextMuted
-                    )
-                    Text(
-                        "MVVM · Compose + Material 3 · 100% offline",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = TextMuted
-                    )
+                    Text("Acerca de", style = MaterialTheme.typography.titleLarge, color = TextPrimary)
+                    Spacer(Modifier.height(10.dp))
+                    val actualizacion by Actualizaciones.estado.collectAsStateWithLifecycle()
+                    Tarjeta {
+                        Text(
+                            "FileShifter ${com.example.fileshifter.BuildConfig.VERSION_NAME}",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = TextPrimary
+                        )
+                        Text(
+                            when (val e = actualizacion) {
+                                EstadoActualizacion.Buscando -> "Buscando actualizaciones…"
+                                EstadoActualizacion.AlDia -> "Tienes la versión más reciente."
+                                is EstadoActualizacion.Disponible -> "Hay una versión nueva disponible en Google Play."
+                                is EstadoActualizacion.Descargando -> "Descargando actualización… ${(e.progreso * 100).toInt()} %"
+                                EstadoActualizacion.Lista -> "La actualización está lista: reinicia para instalarla."
+                                EstadoActualizacion.FueraDePlay ->
+                                    "Esta copia no se instaló desde Google Play; las actualizaciones automáticas llegan por la tienda."
+                                EstadoActualizacion.SinRevisar -> "Las actualizaciones llegan automáticamente por Google Play."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        if (actualizacion == EstadoActualizacion.Lista) {
+                            BotonPrincipal(texto = "Reiniciar y actualizar") { Actualizaciones.reiniciarParaActualizar() }
+                        } else {
+                            BotonSecundario(
+                                texto = "Buscar actualizaciones",
+                                modifier = Modifier.fillMaxWidth(),
+                                onClick = { Actualizaciones.buscarAhora() }
+                            )
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            "100% offline · Sin anuncios · Tus archivos no salen del teléfono",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextMuted
+                        )
+                    }
                     Spacer(Modifier.height(16.dp))
                 }
             }

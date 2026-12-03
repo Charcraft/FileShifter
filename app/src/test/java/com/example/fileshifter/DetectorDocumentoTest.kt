@@ -1,15 +1,15 @@
 package com.example.fileshifter
 
-import com.example.fileshifter.data.source.Cuadrilatero
 import com.example.fileshifter.data.source.DetectorDocumento
-import com.example.fileshifter.data.source.Punto
 import com.example.fileshifter.data.source.ScanEngine
+import com.example.fileshifter.domain.model.Cuadrilatero
+import com.example.fileshifter.domain.model.Punto
+import kotlin.math.abs
+import kotlin.math.hypot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.math.abs
-import kotlin.math.hypot
 
 class DetectorDocumentoTest {
 

@@ -7,19 +7,21 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.net.Uri
-import androidx.room.Room
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.room.Room
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.fileshifter.data.local.AppDatabase
-import com.example.fileshifter.data.model.FormatoSalida
-import com.example.fileshifter.data.model.tipoPorNombre
 import com.example.fileshifter.data.repository.DocumentoRepositoryImpl
-import com.example.fileshifter.data.repository.HistorialRepository
+import com.example.fileshifter.data.repository.HistorialRepositoryImpl
 import com.example.fileshifter.data.source.CacheVisor
+import com.example.fileshifter.domain.model.FormatoSalida
+import com.example.fileshifter.domain.model.tipoPorNombre
+import com.example.fileshifter.domain.repository.HistorialRepository
 import com.example.fileshifter.presentation.visor.VisorActivity
+import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -30,7 +32,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
 
 /**
  * Pruebas del visor y del cache: comprueba que se genera la miniatura de un PDF,
@@ -54,7 +55,7 @@ class VisorE2ETest {
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
             .allowMainThreadQueries()
             .build()
-        historial = HistorialRepository(db.historialDao())
+        historial = HistorialRepositoryImpl(db.historialDao())
         repo = DocumentoRepositoryImpl(context, historial)
     }
 
@@ -70,7 +71,7 @@ class VisorE2ETest {
         }
         val resultado = repo.convertir(
             listOf(
-                com.example.fileshifter.data.model.ArchivoSeleccionado(
+                com.example.fileshifter.domain.model.ArchivoSeleccionado(
                     uri = Uri.fromFile(origen).toString(),
                     nombre = origen.name,
                     tamanoBytes = origen.length(),

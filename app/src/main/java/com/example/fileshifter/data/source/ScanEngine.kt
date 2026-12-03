@@ -4,6 +4,9 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import androidx.exifinterface.media.ExifInterface
+import com.example.fileshifter.domain.model.Cuadrilatero
+import com.example.fileshifter.domain.model.FiltroEscaneo
+import com.example.fileshifter.domain.model.Punto
 import java.io.File
 import java.io.FileOutputStream
 import kotlin.math.abs

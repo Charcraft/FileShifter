@@ -25,7 +25,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
@@ -36,10 +35,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import com.example.fileshifter.data.model.DatosEntrega
-import com.example.fileshifter.data.model.PlantillaEntrega
-import com.example.fileshifter.data.model.PosicionLogo
+import com.example.fileshifter.domain.model.DatosEntrega
+import com.example.fileshifter.domain.model.PlantillaEntrega
+import com.example.fileshifter.domain.model.PosicionLogo
 import com.example.fileshifter.navigation.Screen
+import com.example.fileshifter.presentation.common.BarraAccion
 import com.example.fileshifter.presentation.common.BotonPrincipal
 import com.example.fileshifter.presentation.common.BotonSecundario
 import com.example.fileshifter.presentation.common.CampoTexto
@@ -49,9 +49,10 @@ import com.example.fileshifter.presentation.common.Pasos
 import com.example.fileshifter.presentation.common.Tarjeta
 import com.example.fileshifter.presentation.common.TarjetaResultado
 import com.example.fileshifter.presentation.common.appViewModel
-import com.example.fileshifter.ui.theme.Background
+import com.example.fileshifter.presentation.common.rememberEntradaPadre
 import com.example.fileshifter.ui.theme.Border
 import com.example.fileshifter.ui.theme.Primary
+import com.example.fileshifter.ui.theme.PrimaryDark
 import com.example.fileshifter.ui.theme.PrimaryLight
 import com.example.fileshifter.ui.theme.Surface
 import com.example.fileshifter.ui.theme.SurfaceMuted
@@ -72,8 +73,8 @@ private val DATOS_EJEMPLO = DatosEntrega(
 
 @Composable
 private fun deliveryViewModel(navController: NavController): DeliveryViewModel {
-    val padre = remember(navController) { navController.getBackStackEntry(Screen.DeliveryGraph.route) }
-    return appViewModel(padre) { DeliveryViewModel(it.documentoRepository) }
+    val padre = rememberEntradaPadre(navController, Screen.DeliveryGraph.route)
+    return appViewModel(padre) { DeliveryViewModel(it.documentoRepository, it.ajustesRepository) }
 }
 
 @Composable
@@ -112,7 +113,7 @@ fun DeliveryStep1Screen(navController: NavController) {
                 }
             }
 
-            Surface(color = Background) {
+            BarraAccion {
                 Column(Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
                     BotonPrincipal(texto = "Siguiente — Datos ›") {
                         navController.navigate(Screen.Delivery2.route)
@@ -134,7 +135,7 @@ private fun MiniPlantilla(
         onClick = onClick,
         modifier = modifier,
         shape = MaterialTheme.shapes.medium,
-        color = if (seleccionada) PrimaryLight else Surface,
+        color = if (seleccionada) PrimaryLight.copy(alpha = 0.92f) else androidx.compose.ui.graphics.Color.White.copy(alpha = 0.62f),
         border = BorderStroke(if (seleccionada) 1.5.dp else 1.dp, if (seleccionada) Primary else Border)
     ) {
         Column(Modifier.padding(7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -148,7 +149,7 @@ private fun MiniPlantilla(
             Text(
                 plantilla.etiqueta,
                 style = MaterialTheme.typography.titleSmall,
-                color = if (seleccionada) Primary else TextPrimary,
+                color = if (seleccionada) PrimaryDark else TextPrimary,
                 fontWeight = FontWeight.Bold
             )
             Text(
@@ -176,6 +177,23 @@ fun DeliveryStep2Screen(navController: NavController) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                 ContenidoResponsive {
                     Column(Modifier.padding(16.dp)) {
+                        if (estado.datosRecordados) {
+                            // Los datos fijos del alumno vienen de la entrega anterior.
+                            Row(
+                                Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    "Usamos tus datos de la entrega anterior (guardados solo en este teléfono).",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TextSecondary,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TextButton(onClick = vm::olvidarDatos) {
+                                    Text("Olvidar", color = PrimaryDark)
+                                }
+                            }
+                        }
                         Tarjeta {
                             Subtitulo("Institución")
                             Campo("Institución", datos.institucion, vm::onInstitucion, "Ej. Universidad Nacional")
@@ -240,7 +258,7 @@ fun DeliveryStep2Screen(navController: NavController) {
                 }
             }
 
-            Surface(color = Background) {
+            BarraAccion {
                 Column(
                     Modifier
                         .navigationBarsPadding()
@@ -353,7 +371,7 @@ fun DeliveryStep3Screen(navController: NavController) {
                                 Text(
                                     "A4",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = Primary,
+                                    color = PrimaryDark,
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                                 )
@@ -386,7 +404,7 @@ fun DeliveryStep3Screen(navController: NavController) {
                 }
             }
 
-            Surface(color = Background) {
+            BarraAccion {
                 Column(Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp)) {
                     BotonPrincipal(
                         texto = if (estado.cargando) "Generando…" else "Generar PDF",
@@ -427,7 +445,7 @@ private fun PosicionesLogo(
                 Text(
                     posicion.etiqueta,
                     style = MaterialTheme.typography.labelLarge,
-                    color = if (activa) Primary else if (puedeElegir) TextSecondary else TextMuted,
+                    color = if (activa) PrimaryDark else if (puedeElegir) TextSecondary else TextMuted,
                     modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp)
                 )
             }
@@ -440,7 +458,7 @@ private fun Subtitulo(texto: String) {
     Text(
         texto.uppercase(),
         style = MaterialTheme.typography.labelSmall,
-        color = Primary,
+        color = PrimaryDark,
         fontWeight = FontWeight.Bold
     )
     Spacer(Modifier.height(8.dp))

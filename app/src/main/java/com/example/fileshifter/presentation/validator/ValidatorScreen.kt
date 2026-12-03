@@ -1,7 +1,6 @@
 package com.example.fileshifter.presentation.validator
 
 import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -46,7 +45,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import com.example.fileshifter.data.model.Semaforo
+import com.example.fileshifter.domain.model.Semaforo
+import com.example.fileshifter.presentation.common.BarraAccion
 import com.example.fileshifter.presentation.common.BotonPrincipal
 import com.example.fileshifter.presentation.common.BotonSecundario
 import com.example.fileshifter.presentation.common.ContenidoResponsive
@@ -57,9 +57,9 @@ import com.example.fileshifter.presentation.common.appViewModel
 import com.example.fileshifter.ui.theme.Amber
 import com.example.fileshifter.ui.theme.AmberBg
 import com.example.fileshifter.ui.theme.AmberText
-import com.example.fileshifter.ui.theme.Background
 import com.example.fileshifter.ui.theme.Border
 import com.example.fileshifter.ui.theme.Primary
+import com.example.fileshifter.ui.theme.PrimaryDark
 import com.example.fileshifter.ui.theme.PrimaryLight
 import com.example.fileshifter.ui.theme.TextMuted
 import com.example.fileshifter.ui.theme.TextPrimary
@@ -224,7 +224,7 @@ fun ValidatorScreen(navController: NavController) {
                                                 },
                                                 contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
                                             ) {
-                                                Text("Copiar", style = MaterialTheme.typography.labelSmall, color = Primary)
+                                                Text("Copiar", style = MaterialTheme.typography.labelSmall, color = PrimaryDark)
                                             }
                                         }
                                         Text(
@@ -244,7 +244,7 @@ fun ValidatorScreen(navController: NavController) {
 
                             Spacer(Modifier.height(12.dp))
                             androidx.compose.material3.TextButton(onClick = { selector.launch("application/pdf") }) {
-                                Text("Elegir otro PDF", color = Primary)
+                                Text("Elegir otro PDF", color = PrimaryDark)
                             }
                         }
                         Spacer(Modifier.height(16.dp))
@@ -252,7 +252,7 @@ fun ValidatorScreen(navController: NavController) {
                 }
             }
 
-            Surface(color = Background) {
+            BarraAccion {
                 Row(
                     modifier = Modifier
                         .navigationBarsPadding()
@@ -271,13 +271,31 @@ fun ValidatorScreen(navController: NavController) {
                         enabled = estado.reporte != null,
                         onClick = {
                             val reporte = estado.reporte ?: return@BotonPrincipal
+                            val texto = "FileShifter · ${reporte.nombre}\nHash SHA-256: ${reporte.hash}\n" +
+                                "${reporte.paginas} páginas · ${reporte.tamanoLegible}"
+                            // El QR viaja como imagen junto al resumen: quien lo recibe puede
+                            // escanearlo para comprobar que el PDF es el mismo.
+                            val imagenQr = estado.qr?.let { qr ->
+                                runCatching {
+                                    val archivo = java.io.File(
+                                        com.example.fileshifter.data.source.Archivos.carpetaTemporal(contexto),
+                                        "QR_validacion.png"
+                                    )
+                                    archivo.outputStream().use {
+                                        qr.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+                                    }
+                                    com.example.fileshifter.data.source.Archivos.uriCompartir(contexto, archivo.absolutePath)
+                                }.getOrNull()
+                            }
                             val intent = Intent(Intent.ACTION_SEND).apply {
-                                type = "text/plain"
-                                putExtra(
-                                    Intent.EXTRA_TEXT,
-                                    "FileShifter · ${reporte.nombre}\nHash SHA-256: ${reporte.hash}\n" +
-                                        "${reporte.paginas} páginas · ${reporte.tamanoLegible}"
-                                )
+                                putExtra(Intent.EXTRA_TEXT, texto)
+                                if (imagenQr != null) {
+                                    type = "image/png"
+                                    putExtra(Intent.EXTRA_STREAM, imagenQr)
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                } else {
+                                    type = "text/plain"
+                                }
                             }
                             contexto.startActivity(Intent.createChooser(intent, "Compartir"))
                         }
@@ -293,7 +311,7 @@ private fun Etiqueta(texto: String) {
     Surface(color = PrimaryLight, shape = MaterialTheme.shapes.extraSmall) {
         Text(
             texto,
-            color = Primary,
+            color = PrimaryDark,
             style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold),
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
         )

@@ -2,41 +2,48 @@ package com.example.fileshifter.presentation.history
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.fileshifter.data.local.HistorialEntity
-import com.example.fileshifter.data.repository.DocumentoRepository
-import com.example.fileshifter.data.repository.HistorialRepository
+import com.example.fileshifter.domain.model.RegistroHistorial
+import com.example.fileshifter.domain.repository.DocumentoRepository
+import com.example.fileshifter.domain.repository.HistorialRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class HistoryViewModel(
-    private val repositorio: HistorialRepository,
+    repositorio: HistorialRepository,
     private val documentos: DocumentoRepository
 ) : ViewModel() {
 
-    val historial: StateFlow<List<HistorialEntity>> = repositorio.historial.stateIn(
+    private val _aviso = MutableStateFlow<String?>(null)
+
+    val estado: StateFlow<HistoryUiState> = combine(repositorio.historial, _aviso) { historial, aviso ->
+        HistoryUiState(historial = historial, aviso = aviso)
+    }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = emptyList()
+        initialValue = HistoryUiState()
     )
 
-    /** Mensaje del último cambio de nombre, para mostrarlo en la pantalla. */
-    private val _aviso = MutableStateFlow<String?>(null)
-    val aviso: StateFlow<String?> = _aviso.asStateFlow()
-
-    fun eliminar(id: Long) {
-        viewModelScope.launch { repositorio.eliminar(id) }
+    /** Borra el registro y su copia interna; la de Documentos solo si se pide. */
+    fun eliminar(item: RegistroHistorial, tambienPublica: Boolean) {
+        viewModelScope.launch {
+            documentos.eliminar(item, tambienPublica)
+            _aviso.value = "Se eliminó ${item.nombre}."
+        }
     }
 
     fun limpiar() {
-        viewModelScope.launch { repositorio.limpiar() }
+        viewModelScope.launch {
+            documentos.eliminarTodo()
+            _aviso.value = "Historial vacío. Las copias de Documentos/FileShifter se conservaron."
+        }
     }
 
     /** Renombra el archivo real y su registro en el historial. */
-    fun renombrar(item: HistorialEntity, nuevoNombre: String) {
+    fun renombrar(item: RegistroHistorial, nuevoNombre: String) {
         viewModelScope.launch {
             val resultado = documentos.renombrar(item, nuevoNombre)
             _aviso.value = resultado.mensaje

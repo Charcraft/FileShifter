@@ -3,13 +3,14 @@ package com.example.fileshifter.presentation.scanner
 import android.graphics.Bitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.fileshifter.data.model.ResultadoConversion
-import com.example.fileshifter.data.repository.DocumentoRepository
-import com.example.fileshifter.data.source.Cuadrilatero
-import com.example.fileshifter.data.source.FiltroEscaneo
 import com.example.fileshifter.data.source.OcrService
-import com.example.fileshifter.data.source.Punto
 import com.example.fileshifter.data.source.ScanEngine
+import com.example.fileshifter.domain.model.Cuadrilatero
+import com.example.fileshifter.domain.model.FiltroEscaneo
+import com.example.fileshifter.domain.model.Punto
+import com.example.fileshifter.domain.model.ResultadoConversion
+import com.example.fileshifter.domain.repository.DocumentoRepository
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -19,45 +20,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
-
-data class PaginaEscaneada(
-    val id: Long,
-    val rutaOriginal: String,
-    val rutaProcesada: String,
-    val miniatura: Bitmap,
-    val filtro: FiltroEscaneo,
-    val cuadrilatero: Cuadrilatero,
-    val giros: Int,
-    val ancho: Int,
-    val alto: Int
-)
-
-data class EdicionEscaneo(
-    val paginaId: Long,
-    val rutaOriginal: String,
-    val vista: Bitmap,
-    val cuadrilatero: Cuadrilatero,
-    val filtro: FiltroEscaneo,
-    val giros: Int = 0,
-    val previa: Bitmap? = null,
-    val calculandoPrevia: Boolean = false
-)
-
-data class ScannerUiState(
-    val paginas: List<PaginaEscaneada> = emptyList(),
-    val edicion: EdicionEscaneo? = null,
-    val revisando: Boolean = false,
-    val procesando: Boolean = false,
-    val generando: Boolean = false,
-    val extrayendoTexto: Boolean = false,
-    val texto: String = "",
-    val resultado: ResultadoConversion? = null,
-    val cuadroVivo: Cuadrilatero? = null,
-    val error: String? = null
-) {
-    val capturando: Boolean get() = edicion == null && !revisando
-}
 
 class ScannerViewModel(
     private val repositorio: DocumentoRepository,

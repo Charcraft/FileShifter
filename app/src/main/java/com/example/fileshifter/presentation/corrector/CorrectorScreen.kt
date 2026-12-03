@@ -19,7 +19,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -28,18 +27,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import com.example.fileshifter.presentation.common.BarraAccion
 import com.example.fileshifter.presentation.common.BorradorTexto
 import com.example.fileshifter.presentation.common.BotonPrincipal
 import com.example.fileshifter.presentation.common.BotonSecundario
@@ -51,12 +50,10 @@ import com.example.fileshifter.presentation.common.appViewModel
 import com.example.fileshifter.ui.theme.Amber
 import com.example.fileshifter.ui.theme.AmberBg
 import com.example.fileshifter.ui.theme.AmberText
-import com.example.fileshifter.ui.theme.Background
 import com.example.fileshifter.ui.theme.Border
-import com.example.fileshifter.ui.theme.Primary
+import com.example.fileshifter.ui.theme.PrimaryDark
 import com.example.fileshifter.ui.theme.TextMuted
 import com.example.fileshifter.ui.theme.TextPrimary
-import com.example.fileshifter.ui.theme.TextSecondary
 
 @Composable
 fun CorrectorScreen(navController: NavController) {
@@ -113,8 +110,8 @@ fun CorrectorScreen(navController: NavController) {
                                 TextButton(onClick = {
                                     teclado?.hide()
                                     vm.revisar()
-                                }, enabled = estado.texto.isNotBlank()) {
-                                    Text("Revisar", color = Primary)
+                                }, enabled = estado.texto.isNotBlank() && !estado.revisando) {
+                                    Text(if (estado.revisando) "Revisando…" else "Revisar", color = PrimaryDark)
                                 }
                                 TextButton(
                                     onClick = {
@@ -123,7 +120,7 @@ fun CorrectorScreen(navController: NavController) {
                                     },
                                     enabled = estado.texto.isNotBlank()
                                 ) {
-                                    Text("Copiar texto", color = Primary)
+                                    Text("Copiar texto", color = PrimaryDark)
                                 }
                             }
                         }
@@ -194,7 +191,7 @@ fun CorrectorScreen(navController: NavController) {
                                             )
                                         }
                                         TextButton(onClick = { vm.aplicarUna(sugerencia) }) {
-                                            Text("Corregir", color = Primary)
+                                            Text("Corregir", color = PrimaryDark)
                                         }
                                     }
                                     if (indice < estado.sugerencias.lastIndex) {
@@ -208,7 +205,7 @@ fun CorrectorScreen(navController: NavController) {
                 }
             }
 
-            Surface(color = Background) {
+            BarraAccion {
                 Row(
                     modifier = Modifier
                         .navigationBarsPadding()

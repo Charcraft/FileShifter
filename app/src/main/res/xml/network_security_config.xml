@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    La única conexión de la app es HTTPS al catálogo abierto Crossref.
+    Se prohíbe el tráfico sin cifrar y solo se confía en certificados del sistema
+    (no en certificados instalados por el usuario, que podrían interceptar el tráfico).
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

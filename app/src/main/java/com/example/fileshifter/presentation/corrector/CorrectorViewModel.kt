@@ -1,66 +1,56 @@
 package com.example.fileshifter.presentation.corrector
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.example.fileshifter.domain.CorrectorOrtografico
-import com.example.fileshifter.domain.Sugerencia
+import com.example.fileshifter.domain.model.Sugerencia
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-data class CorrectorUiState(
-    val texto: String = "",
-    val sugerencias: List<Sugerencia> = emptyList(),
-    val revisado: Boolean = false
-)
-
+/** La revisión corre fuera del hilo principal: un DOCX largo no congela la pantalla. */
 class CorrectorViewModel : ViewModel() {
     private val _estado = MutableStateFlow(CorrectorUiState())
     val estado: StateFlow<CorrectorUiState> = _estado.asStateFlow()
+    private var trabajo: Job? = null
 
     fun onTextoCambia(texto: String) {
-        _estado.update { it.copy(texto = texto, revisado = false, sugerencias = emptyList()) }
+        trabajo?.cancel()
+        _estado.update { it.copy(texto = texto, revisado = false, revisando = false, sugerencias = emptyList()) }
     }
 
-    fun onTextoInicial(texto: String) {
-        _estado.update { it.copy(texto = texto, revisado = false, sugerencias = emptyList()) }
-    }
+    fun onTextoInicial(texto: String) = onTextoCambia(texto)
 
-    fun revisar() {
-        val actual = _estado.value
-        _estado.update {
-            it.copy(
-                sugerencias = CorrectorOrtografico.revisar(actual.texto),
-                revisado = true
-            )
-        }
-    }
+    fun revisar() = revisarTexto(_estado.value.texto)
 
     fun aplicarUna(sugerencia: Sugerencia) {
-        val actual = _estado.value
-        val nuevoTexto = CorrectorOrtografico.aplicar(actual.texto, listOf(sugerencia))
-        _estado.update {
-            it.copy(
-                texto = nuevoTexto,
-                sugerencias = CorrectorOrtografico.revisar(nuevoTexto),
-                revisado = true
-            )
-        }
+        revisarTexto(CorrectorOrtografico.aplicar(_estado.value.texto, listOf(sugerencia)))
     }
 
     fun aplicarTodas() {
         val actual = _estado.value
-        val nuevoTexto = CorrectorOrtografico.aplicar(actual.texto, actual.sugerencias)
-        _estado.update {
-            it.copy(
-                texto = nuevoTexto,
-                sugerencias = CorrectorOrtografico.revisar(nuevoTexto),
-                revisado = true
-            )
-        }
+        revisarTexto(CorrectorOrtografico.aplicar(actual.texto, actual.sugerencias))
     }
 
     fun omitir() {
-        _estado.update { it.copy(sugerencias = emptyList(), revisado = false) }
+        trabajo?.cancel()
+        _estado.update { it.copy(sugerencias = emptyList(), revisado = false, revisando = false) }
+    }
+
+    private fun revisarTexto(texto: String) {
+        trabajo?.cancel()
+        _estado.update { it.copy(texto = texto, revisando = true) }
+        trabajo = viewModelScope.launch {
+            val sugerencias = withContext(Dispatchers.Default) { CorrectorOrtografico.revisar(texto) }
+            _estado.update {
+                if (it.texto != texto) it
+                else it.copy(sugerencias = sugerencias, revisado = true, revisando = false)
+            }
+        }
     }
 }

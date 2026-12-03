@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -34,7 +33,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
@@ -59,8 +57,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import com.example.fileshifter.data.local.HistorialEntity
-import com.example.fileshifter.data.model.formatearTamano
+import com.example.fileshifter.domain.model.RegistroHistorial
+import com.example.fileshifter.domain.model.formatearTamano
 import com.example.fileshifter.navigation.Screen
 import com.example.fileshifter.presentation.common.BarraInferior
 import com.example.fileshifter.presentation.common.BotonPrincipal
@@ -73,7 +71,6 @@ import com.example.fileshifter.presentation.common.EtiquetaTipo
 import com.example.fileshifter.presentation.common.MenuTresPuntos
 import com.example.fileshifter.presentation.common.OpcionMenu
 import com.example.fileshifter.presentation.common.PantallaBase
-import com.example.fileshifter.presentation.common.recordarPermisoCamara
 import com.example.fileshifter.presentation.common.Tarjeta
 import com.example.fileshifter.presentation.common.appViewModel
 import com.example.fileshifter.presentation.common.compartirArchivo
@@ -83,11 +80,11 @@ import com.example.fileshifter.presentation.common.recordarPermisoCamara
 import com.example.fileshifter.ui.theme.Border
 import com.example.fileshifter.ui.theme.CameraDark
 import com.example.fileshifter.ui.theme.Primary
+import com.example.fileshifter.ui.theme.PrimaryDark
 import com.example.fileshifter.ui.theme.PrimaryLight
 import com.example.fileshifter.ui.theme.TextMuted
 import com.example.fileshifter.ui.theme.TextPrimary
 import com.example.fileshifter.ui.theme.TextSecondary
-import java.io.File
 
 @Composable
 fun QrScreen(navController: NavController) {
@@ -108,12 +105,14 @@ fun QrScreen(navController: NavController) {
                 Icon(Icons.Filled.Settings, contentDescription = "Ajustes", tint = Color.White)
             }
         },
-        barraInferior = { BarraInferior(navController, Screen.Qr.route) }
+        barraInferior = { BarraInferior(navController, Screen.Qr.route) },
+        // La cámara no va dentro del vidrio desenfocado.
+        desenfoque = false
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().imePadding()) {
             TabRow(
                 selectedTabIndex = pestana,
-                containerColor = MaterialTheme.colorScheme.surface,
+                containerColor = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.55f),
                 contentColor = Primary,
                 divider = { HorizontalDivider(color = Border) },
                 indicator = { posiciones ->
@@ -134,7 +133,7 @@ fun QrScreen(navController: NavController) {
                                 fontWeight = if (pestana == indice) FontWeight.Bold else FontWeight.Normal
                             )
                         },
-                        selectedContentColor = Primary,
+                        selectedContentColor = PrimaryDark,
                         unselectedContentColor = TextSecondary
                     )
                 }
@@ -339,7 +338,7 @@ private fun GenerarTab(
                         ) {
                             Text(
                                 "QR",
-                                color = if (esQr) Primary else TextSecondary,
+                                color = if (esQr) PrimaryDark else TextSecondary,
                                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 9.dp),
                                 style = MaterialTheme.typography.titleSmall
                             )
@@ -402,7 +401,7 @@ private fun GenerarTab(
 
 @Composable
 private fun HistorialTab(
-    codigos: List<HistorialEntity>,
+    codigos: List<RegistroHistorial>,
     onVerTodo: () -> Unit,
     onCompartir: (String) -> Unit
 ) {
@@ -467,7 +466,7 @@ private fun HistorialTab(
             onClick = onVerTodo,
             modifier = Modifier.align(Alignment.CenterHorizontally)
         ) {
-            Text("Ver historial completo", color = Primary)
+            Text("Ver historial completo", color = PrimaryDark)
         }
     }
 }

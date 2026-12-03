@@ -21,8 +21,8 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,9 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import com.example.fileshifter.data.local.ReferenciaEntity
-import com.example.fileshifter.data.model.Referencia
-import com.example.fileshifter.data.repository.aModelo
+import com.example.fileshifter.domain.model.Referencia
 import com.example.fileshifter.presentation.common.BotonPrincipal
 import com.example.fileshifter.presentation.common.BotonSecundario
 import com.example.fileshifter.presentation.common.CampoTexto
@@ -56,10 +54,10 @@ import com.example.fileshifter.presentation.common.EtiquetaTipo
 import com.example.fileshifter.presentation.common.Migas
 import com.example.fileshifter.presentation.common.PantallaBase
 import com.example.fileshifter.presentation.common.Tarjeta
-import com.example.fileshifter.presentation.common.TiraInfo
 import com.example.fileshifter.presentation.common.appViewModel
 import com.example.fileshifter.ui.theme.Amber
 import com.example.fileshifter.ui.theme.Primary
+import com.example.fileshifter.ui.theme.PrimaryDark
 import com.example.fileshifter.ui.theme.PrimaryLight
 import com.example.fileshifter.ui.theme.TextMuted
 import com.example.fileshifter.ui.theme.TextPrimary
@@ -72,6 +70,15 @@ fun ReferenciasScreen(navController: NavController) {
     val guardadas by vm.guardadas.collectAsStateWithLifecycle()
     val portapapeles = LocalClipboardManager.current
     var confirmarVaciar by remember { mutableStateOf(false) }
+
+    // Al buscar se cierra el teclado para que se vean los resultados.
+    val teclado = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    val focos = androidx.compose.ui.platform.LocalFocusManager.current
+    fun buscar() {
+        teclado?.hide()
+        focos.clearFocus()
+        vm.buscar()
+    }
 
     PantallaBase(
         titulo = "Referencias",
@@ -113,13 +120,13 @@ fun ReferenciasScreen(navController: NavController) {
                             etiqueta = "Título, autor o tema",
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                            keyboardActions = KeyboardActions(onSearch = { vm.buscar() })
+                            keyboardActions = KeyboardActions(onSearch = { buscar() })
                         )
                         Spacer(Modifier.height(12.dp))
                         BotonPrincipal(
                             texto = if (estado.cargando) "Buscando…" else "Buscar en el catálogo",
                             enabled = estado.consulta.isNotBlank() && !estado.cargando
-                        ) { vm.buscar() }
+                        ) { buscar() }
                     }
 
                     estado.aviso?.let { aviso ->
@@ -135,7 +142,7 @@ fun ReferenciasScreen(navController: NavController) {
                             Text(
                                 aviso,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Primary,
+                                color = PrimaryDark,
                                 modifier = Modifier.weight(1f)
                             )
                             TextButton(onClick = vm::descartarAviso) {
@@ -229,16 +236,30 @@ fun ReferenciasScreen(navController: NavController) {
                             accion = "Vaciar",
                             onAccion = { confirmarVaciar = true }
                         )
+                        Spacer(Modifier.height(6.dp))
+                        // Toda la lista en APA 7: orden alfabético y una referencia por párrafo.
+                        var copiada by remember { mutableStateOf(false) }
+                        BotonSecundario(
+                            texto = if (copiada) "Bibliografía copiada ✓" else "Copiar bibliografía (${guardadas.size})",
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            val bibliografia = guardadas
+                                .map { it.citaApa() }
+                                .sortedWith(String.CASE_INSENSITIVE_ORDER)
+                                .joinToString("\n\n")
+                            portapapeles.setText(AnnotatedString("Referencias\n\n$bibliografia"))
+                            copiada = true
+                        }
                         Spacer(Modifier.height(10.dp))
 
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            guardadas.forEach { entidad ->
+                            guardadas.forEach { referencia ->
                                 FilaGuardada(
-                                    entidad = entidad,
+                                    referencia = referencia,
                                     onCopiar = {
-                                        portapapeles.setText(AnnotatedString(entidad.aModelo().citaApa()))
+                                        portapapeles.setText(AnnotatedString(referencia.citaApa()))
                                     },
-                                    onEliminar = { vm.eliminar(entidad.doi) }
+                                    onEliminar = { vm.eliminar(referencia.doi) }
                                 )
                             }
                         }
@@ -354,7 +375,7 @@ private fun TarjetaReferencia(
                     modifier = Modifier.size(15.dp)
                 )
                 Spacer(Modifier.width(4.dp))
-                Text("Copiar cita", fontSize = 13.sp, color = Primary)
+                Text("Copiar cita", fontSize = 13.sp, color = PrimaryDark)
             }
         }
     }
@@ -362,7 +383,7 @@ private fun TarjetaReferencia(
 
 @Composable
 private fun FilaGuardada(
-    entidad: ReferenciaEntity,
+    referencia: Referencia,
     onCopiar: () -> Unit,
     onEliminar: () -> Unit
 ) {
@@ -370,12 +391,12 @@ private fun FilaGuardada(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    entidad.titulo,
+                    referencia.titulo,
                     style = MaterialTheme.typography.titleSmall,
                     color = TextPrimary
                 )
                 Text(
-                    listOf(entidad.autores, entidad.anio)
+                    listOf(referencia.autores, referencia.anio)
                         .filter { it.isNotBlank() }
                         .joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,

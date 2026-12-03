@@ -1,8 +1,8 @@
 package com.example.fileshifter.data.source
 
-import com.example.fileshifter.data.model.DatosEntrega
-import com.example.fileshifter.data.model.PlantillaEntrega
-import com.example.fileshifter.data.model.PosicionLogo
+import com.example.fileshifter.domain.model.DatosEntrega
+import com.example.fileshifter.domain.model.PlantillaEntrega
+import com.example.fileshifter.domain.model.PosicionLogo
 import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import kotlin.math.max
 import kotlin.math.min
@@ -595,7 +595,9 @@ object PortadaLayoutBuilder {
                 '\t' -> salida.append(' ')
                 else -> when {
                     caracter == '\n' || caracter == '\r' -> salida.append(' ')
-                    caracter.code in 32..255 -> salida.append(caracter)
+                    // 127-159 son controles C1: Helvetica (WinAnsi) no los puede escribir.
+                    caracter.code in 32..126 || caracter.code in 160..255 -> salida.append(caracter)
+                    caracter == '€' -> salida.append(caracter)
                     else -> salida.append(' ')
                 }
             }

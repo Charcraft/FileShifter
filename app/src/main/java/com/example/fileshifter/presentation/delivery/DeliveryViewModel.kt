@@ -2,30 +2,59 @@ package com.example.fileshifter.presentation.delivery
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.fileshifter.data.model.DatosEntrega
-import com.example.fileshifter.data.model.PlantillaEntrega
-import com.example.fileshifter.data.model.PosicionLogo
-import com.example.fileshifter.data.model.ResultadoConversion
-import com.example.fileshifter.data.repository.DocumentoRepository
+import com.example.fileshifter.domain.model.DatosAlumno
+import com.example.fileshifter.domain.model.DatosEntrega
+import com.example.fileshifter.domain.model.PlantillaEntrega
+import com.example.fileshifter.domain.model.PosicionLogo
+import com.example.fileshifter.domain.repository.AjustesRepository
+import com.example.fileshifter.domain.repository.DocumentoRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-data class DeliveryUiState(
-    val plantilla: PlantillaEntrega = PlantillaEntrega.ESCOLAR,
-    val datos: DatosEntrega = DatosEntrega(),
-    val cargando: Boolean = false,
-    val resultado: ResultadoConversion? = null
-) {
-    val formularioValido: Boolean
-        get() = datos.nombre.isNotBlank() && datos.titulo.isNotBlank()
-}
-
-class DeliveryViewModel(private val repositorio: DocumentoRepository) : ViewModel() {
+class DeliveryViewModel(
+    private val repositorio: DocumentoRepository,
+    private val ajustes: AjustesRepository
+) : ViewModel() {
     private val _estado = MutableStateFlow(DeliveryUiState())
     val estado: StateFlow<DeliveryUiState> = _estado.asStateFlow()
+
+    init {
+        // Precarga los datos del alumno guardados en la última entrega.
+        viewModelScope.launch {
+            val guardados = ajustes.datosAlumno.first()
+            if (guardados.vacio) return@launch
+            _estado.update { estado ->
+                val d = estado.datos
+                estado.copy(
+                    datos = d.copy(
+                        nombre = d.nombre.ifBlank { guardados.nombre },
+                        matricula = d.matricula.ifBlank { guardados.matricula },
+                        institucion = d.institucion.ifBlank { guardados.institucion },
+                        carrera = d.carrera.ifBlank { guardados.carrera },
+                        docente = d.docente.ifBlank { guardados.docente }
+                    ),
+                    datosRecordados = true
+                )
+            }
+        }
+    }
+
+    /** Borra los datos guardados y vacía esos campos. */
+    fun olvidarDatos() {
+        viewModelScope.launch {
+            ajustes.olvidarDatosAlumno()
+            _estado.update {
+                it.copy(
+                    datos = it.datos.copy(nombre = "", matricula = "", institucion = "", carrera = "", docente = ""),
+                    datosRecordados = false
+                )
+            }
+        }
+    }
 
     fun onPlantilla(plantilla: PlantillaEntrega) {
         _estado.update { it.copy(plantilla = plantilla, resultado = null) }
@@ -70,6 +99,10 @@ class DeliveryViewModel(private val repositorio: DocumentoRepository) : ViewMode
         viewModelScope.launch {
             _estado.update { it.copy(cargando = true, resultado = null) }
             val resultado = repositorio.crearEntregaPdf(actual.plantilla, actual.datos)
+            if (resultado.exito) {
+                val d = actual.datos
+                ajustes.guardarDatosAlumno(DatosAlumno(d.nombre, d.matricula, d.institucion, d.carrera, d.docente))
+            }
             _estado.update { it.copy(cargando = false, resultado = resultado) }
         }
     }

@@ -1,8 +1,11 @@
-﻿# FileShifter — Estado actual frente a lo prometido
+# FileShifter — Estado actual frente a lo prometido
 
 Auditoría hecha el **5 de noviembre de 2026** comparando la *Propuesta y diseño de
 interfaces* (Etapa 1) con el código que existe hoy en el repositorio. Se actualizó
 el **9 de noviembre** al agregar el buscador de referencias (F9).
+
+> **Documento histórico de la versión 1.x.** El estado de la versión entregada está en el
+> [CHANGELOG](../CHANGELOG.md) y en el [manual técnico](manual).
 
 > Resumen: la app **compila, se instala y funciona en un teléfono real**. La base
 > MVVM está completa y las funciones principales ya generan archivos de verdad.
@@ -121,8 +124,8 @@ sin tocar la UI.
   tarjeta de resultado o tocando su fila en el historial.
 - PDF con `PdfRenderer` página por página, imágenes, texto y vista previa del
   contenido de DOCX/XLSX/PPTX; además se puede compartir o abrir con otra app.
-- El historial guarda la **copia pública** (`content://` de MediaStore) para que el
-  documento siga abriéndose aunque la app se reinstale.
+- El historial guarda la **copia pública** (`content://` de MediaStore). Tras
+  reinstalar, la app ya no es dueña de esa copia: se abre desde el explorador.
 - El historial muestra una miniatura generada con `CacheVisor`; ese caché vive en
   `cacheDir/visor`, se recorta al abrir la app y nunca se mezcla con los documentos.
 

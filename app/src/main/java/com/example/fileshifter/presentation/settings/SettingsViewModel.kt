@@ -2,32 +2,32 @@ package com.example.fileshifter.presentation.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.fileshifter.data.local.AjustesRepository
-import com.example.fileshifter.data.model.AjustesFlujo
-import com.example.fileshifter.data.repository.HistorialRepository
+import com.example.fileshifter.domain.repository.AjustesRepository
+import com.example.fileshifter.domain.repository.HistorialRepository
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 class SettingsViewModel(
     private val repositorio: AjustesRepository,
     private val historial: HistorialRepository,
     private val carpeta: File
 ) : ViewModel() {
-    val ajustes: StateFlow<AjustesFlujo> = repositorio.ajustes.stateIn(
+    private val _almacenamiento = MutableStateFlow(0L)
+
+    val estado: StateFlow<SettingsUiState> = combine(repositorio.ajustes, _almacenamiento) { ajustes, almacenamiento ->
+        SettingsUiState(ajustes = ajustes, almacenamiento = almacenamiento)
+    }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = AjustesFlujo()
+        initialValue = SettingsUiState()
     )
-
-    private val _almacenamiento = MutableStateFlow(0L)
-    val almacenamiento: StateFlow<Long> = _almacenamiento.asStateFlow()
 
     init {
         recalcular()

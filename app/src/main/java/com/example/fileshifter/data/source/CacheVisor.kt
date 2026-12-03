@@ -109,6 +109,11 @@ object CacheVisor {
         runCatching { File(carpeta(context), clave(archivo)).delete() }
     }
 
+    /** Borra todas las miniaturas. */
+    fun vaciar(context: Context) {
+        runCatching { carpeta(context).listFiles()?.forEach { it.delete() } }
+    }
+
     /** Tamano actual del cache, para mostrarlo en Ajustes. */
     fun tamanoBytes(context: Context): Long =
         carpeta(context).listFiles()?.sumOf { it.length() } ?: 0L
