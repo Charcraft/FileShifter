@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Fondo frío de la marca: igual al inicio del fondo líquido de la app. -->
-    <color name="fondo_marca">#FFF2F7FB</color>
-    <color name="navy">#FF0C3B5E</color>
-    <color name="celeste">#FF0EA5E9</color>
-    <color name="white">#FFFFFFFF</color>
-</resources>
